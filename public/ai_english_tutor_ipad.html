@@ -889,8 +889,9 @@
         <div>
           <label style="font-size: 14px; font-weight: 700; display: block; margin-bottom: 6px;">Gemini 對話模型選擇</label>
           <select class="select" id="modelSelect">
-            <option value="gemini-2.5-flash">gemini-2.5-flash（預設・速度與品質最均衡）</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（超省額度・極速回應）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設・最新免費版推薦・極速回應）</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen（旗艦快速模型・理解更深）</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（輕量備用模型）</option>
           </select>
         </div>
 
@@ -962,11 +963,19 @@
         { word: 'favorite', kkOrPhonetic: '/ˈfeɪ.vər.ɪt/', pos: 'adj.', meaning: '最喜歡的', example: 'Bubble tea is my favorite drink.', mastered: false },
       ];
 
+      const VALID_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+      function loadActiveModel() {
+        const saved = localStorage.getItem(LS_MODEL) || '';
+        if (VALID_MODELS.includes(saved)) return saved;
+        localStorage.setItem(LS_MODEL, 'gemini-3.5-flash-lite');
+        return 'gemini-3.5-flash-lite';
+      }
+
       const state = {
         tab: 'chat',
         mode: 'chat',
         apiKey: localStorage.getItem(LS_KEY) || '',
-        model: localStorage.getItem(LS_MODEL) || 'gemini-2.5-flash',
+        model: loadActiveModel(),
         voiceEngine: localStorage.getItem(LS_VOICE_ENGINE) || 'ai',
         difficulty: localStorage.getItem(LS_DIFF) || 'bridge',
         autoCollect: localStorage.getItem(LS_AUTO) !== 'false',
@@ -1111,47 +1120,92 @@
           return ttsBlobCache.get(cleaned);
         }
 
-        const url =
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' +
-          encodeURIComponent(state.apiKey);
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text:
-                      'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n' +
-                      cleaned,
+        const ttsAttempts = [
+          {
+            model: 'gemini-3.8-flash-lite-tts',
+            body: {
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: cleaned,
+                      speechMetadata: {
+                        style:
+                          'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.',
+                      },
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Kore' },
                   },
-                ],
-              },
-            ],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: 'Kore' },
                 },
               },
             },
-          }),
-        });
+          },
+          {
+            model: 'gemini-2.5-flash-preview-tts',
+            body: {
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text:
+                        'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n' +
+                        cleaned,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Kore' },
+                  },
+                },
+              },
+            },
+          },
+        ];
 
-        if (!res.ok) return null;
-        const data = await res.json().catch(() => null);
-        const inlineData =
-          data &&
-          data.candidates &&
-          data.candidates[0] &&
-          data.candidates[0].content &&
-          data.candidates[0].content.parts &&
-          data.candidates[0].content.parts[0] &&
-          data.candidates[0].content.parts[0].inlineData;
+        let inlineData = null;
+        for (const attempt of ttsAttempts) {
+          const url =
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(attempt.model) +
+            ':generateContent?key=' +
+            encodeURIComponent(state.apiKey);
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(attempt.body),
+            });
+            if (!res.ok) continue;
+            const data = await res.json().catch(() => null);
+            const found =
+              data &&
+              data.candidates &&
+              data.candidates[0] &&
+              data.candidates[0].content &&
+              data.candidates[0].content.parts &&
+              data.candidates[0].content.parts[0] &&
+              data.candidates[0].content.parts[0].inlineData;
+            if (found && found.data) {
+              inlineData = found;
+              break;
+            }
+          } catch (_) {
+            // Try next TTS model or fall back to browser voice
+          }
+        }
         if (!inlineData || !inlineData.data) return null;
 
         const bytes = base64ToUint8Array(inlineData.data);
@@ -1492,36 +1546,58 @@
           openSettingsModal();
           throw new Error('請先貼上你的免費 Gemini API Key 再開始喔！');
         }
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(state.model) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
         const userParts = [];
         if (inlineImage && inlineImage.data) {
           userParts.push({ inline_data: { mime_type: inlineImage.mimeType || 'image/jpeg', data: inlineImage.data } });
         }
         userParts.push({ text: userText });
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemText }] },
-            contents: [{ role: 'user', parts: userParts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-          if (res.status === 400 || res.status === 403) {
-            throw new Error('API Key 似乎無效或權限不足，請點右上角「⚙️ API 設定」檢查金鑰。（' + msg + '）');
+
+        const candidates = [state.model].concat(VALID_MODELS.filter((m) => m !== state.model));
+        let lastErrorMsg = '';
+
+        for (let i = 0; i < candidates.length; i++) {
+          const modelName = candidates[i];
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemText }] },
+              contents: [{ role: 'user', parts: userParts }],
+              generationConfig: { responseMimeType: 'application/json' },
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+            lastErrorMsg = msg;
+            const isModelUnavailable =
+              res.status === 404 ||
+              /no longer available|not found|not supported/i.test(msg);
+            if (isModelUnavailable && i < candidates.length - 1) {
+              continue;
+            }
+            if (res.status === 400 || res.status === 403) {
+              throw new Error('API Key 似乎無效或權限不足，請點右上角「⚙️ API 設定」檢查金鑰。（' + msg + '）');
+            }
+            if (res.status === 429) {
+              throw new Error('免費額度暫時達到每分鐘上限，請稍候 10 秒再試一次喔！');
+            }
+            throw new Error('Gemini 連線錯誤：' + msg);
           }
-          if (res.status === 429) {
-            throw new Error('免費額度暫時達到每分鐘上限，請稍候 10 秒再試一次喔！');
+
+          if (modelName !== state.model) {
+            state.model = modelName;
+            localStorage.setItem(LS_MODEL, modelName);
           }
-          throw new Error('Gemini 連線錯誤：' + msg);
+
+          const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+          if (!raw) throw new Error('AI 沒有回傳內容，請再試一次。');
+          const cleaned = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+          return JSON.parse(cleaned);
         }
-        const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-        if (!raw) throw new Error('AI 沒有回傳內容，請再試一次。');
-        const cleaned = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-        return JSON.parse(cleaned);
+
+        throw new Error('Gemini 連線錯誤：' + (lastErrorMsg || '目前模型暫時無法使用'));
       }
 
       /* ===================== VOCAB HELPERS ===================== */

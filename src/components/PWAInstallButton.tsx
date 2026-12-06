@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Download, Globe, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
-export const DEFAULT_GITHUB_PAGES_URL = 'https://linisforfun.github.io/englishtutor/';
+export const DEFAULT_GITHUB_PAGES_URL =
+  'https://hongahome.github.io/englishtutor/public/ai_english_tutor_ipad.html';
 
 export function getIpadProfileDownloadUrl(customHttpsUrl?: string): string {
   const trimmed = (customHttpsUrl || '').trim();
