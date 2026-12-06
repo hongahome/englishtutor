@@ -887,12 +887,17 @@
         </div>
 
         <div>
-          <label style="font-size: 14px; font-weight: 700; display: block; margin-bottom: 6px;">Gemini 對話模型選擇</label>
+          <div class="between" style="margin-bottom: 6px;">
+            <label style="font-size: 14px; font-weight: 700;">Gemini 對話模型選擇</label>
+            <button class="btn-soft" id="detectModelsBtn" type="button" style="min-height: 34px; padding: 4px 10px; font-size: 12px;">🔍 自動偵測可用模型</button>
+          </div>
           <select class="select" id="modelSelect">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設・最新免費版推薦・極速回應）</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen（旗艦快速模型・理解更深）</option>
-            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（輕量備用模型）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設・最新免費版推薦）</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite（輕量快速模型）</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（極速備用）</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen（旗艦快速模型）</option>
           </select>
+          <div class="small" id="modelDetectStatus" style="margin-top: 6px;">連線遇到模型限制時，系統也會自動改用你金鑰可用的最新模型。</div>
         </div>
 
         <div>
@@ -963,10 +968,13 @@
         { word: 'favorite', kkOrPhonetic: '/ˈfeɪ.vər.ɪt/', pos: 'adj.', meaning: '最喜歡的', example: 'Bubble tea is my favorite drink.', mastered: false },
       ];
 
-      const VALID_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+      const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-4-hydrogen'];
+      let discoveredModels = [];
       function loadActiveModel() {
         const saved = localStorage.getItem(LS_MODEL) || '';
-        if (VALID_MODELS.includes(saved)) return saved;
+        if (saved && saved !== 'gemini-2.5-flash' && !saved.startsWith('gemini-1.5') && !saved.startsWith('gemini-2.0')) {
+          return saved;
+        }
         localStorage.setItem(LS_MODEL, 'gemini-3.5-flash-lite');
         return 'gemini-3.5-flash-lite';
       }
@@ -1540,7 +1548,85 @@
         return { accuracy: acc, title, detail, words: list, spoken };
       }
 
-      /* ===================== GEMINI REST API ===================== */
+      /* ===================== GEMINI REST API + AUTO MODEL DISCOVERY ===================== */
+      function rankModelName(name) {
+        const n = String(name || '').toLowerCase();
+        let score = 0;
+        if (n.includes('3.5')) score += 60;
+        else if (n.includes('3.1')) score += 52;
+        else if (n.includes('3.0') || n.includes('gemini-3-')) score += 48;
+        else if (n.includes('4-hydrogen')) score += 46;
+        else if (n.includes('2.5')) score += 35;
+        else if (n.includes('2.0')) score += 15;
+        if (n.includes('flash-lite')) score += 25;
+        else if (n.includes('flash')) score += 20;
+        else if (n.includes('pro')) score += 8;
+        if (n.includes('preview')) score -= 3;
+        if (n.includes('exp') || n.includes('thinking') || n.includes('001')) score -= 12;
+        return score;
+      }
+
+      function syncModelSelectOptions(extraModels) {
+        const sel = document.getElementById('modelSelect');
+        if (!sel) return;
+        const merged = [];
+        const seen = new Set();
+        [state.model].concat(extraModels || []).concat(DEFAULT_MODELS).forEach((m) => {
+          if (m && !seen.has(m)) {
+            seen.add(m);
+            merged.push(m);
+          }
+        });
+        sel.innerHTML = merged
+          .map((m, idx) => '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + (idx === 0 ? '（目前使用）' : '') + '</option>')
+          .join('');
+        sel.value = state.model;
+      }
+
+      async function discoverAvailableModels(apiKey) {
+        const key = String(apiKey || state.apiKey || '').trim();
+        if (!key) return [];
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=' + encodeURIComponent(key);
+        const res = await fetch(url);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+          throw new Error(msg);
+        }
+        const list = Array.isArray(data.models) ? data.models : [];
+        const usable = list
+          .filter((m) => {
+            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            if (!methods.includes('generateContent')) return false;
+            const shortName = String(m.name || '').replace(/^models\//, '');
+            if (!shortName.startsWith('gemini-')) return false;
+            if (/tts|embedding|imagen|veo|lyria|aqa|transcribe|live|robotics|computer-use|deep-research|image|audio|learnlm|gemma/i.test(shortName)) {
+              return false;
+            }
+            return true;
+          })
+          .map((m) => String(m.name || '').replace(/^models\//, ''))
+          .sort((a, b) => rankModelName(b) - rankModelName(a));
+
+        discoveredModels = usable;
+        if (usable.length) syncModelSelectOptions(usable);
+        return usable;
+      }
+
+      function parseJsonLoose(raw) {
+        const cleaned = String(raw || '').trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+        try {
+          return JSON.parse(cleaned);
+        } catch (_) {
+          const first = cleaned.indexOf('{');
+          const last = cleaned.lastIndexOf('}');
+          if (first !== -1 && last > first) {
+            return JSON.parse(cleaned.slice(first, last + 1));
+          }
+          throw new Error('AI 回傳格式無法解析，請再試一次。');
+        }
+      }
+
       async function callGeminiJSON(systemText, userText, inlineImage) {
         if (!state.apiKey) {
           openSettingsModal();
@@ -1548,15 +1634,20 @@
         }
         const userParts = [];
         if (inlineImage && inlineImage.data) {
-          userParts.push({ inline_data: { mime_type: inlineImage.mimeType || 'image/jpeg', data: inlineImage.data } });
+          userParts.push({ inlineData: { mimeType: inlineImage.mimeType || 'image/jpeg', data: inlineImage.data } });
         }
         userParts.push({ text: userText });
 
-        const candidates = [state.model].concat(VALID_MODELS.filter((m) => m !== state.model));
+        const tried = new Set();
+        const queue = [state.model].concat(discoveredModels).concat(DEFAULT_MODELS);
+        let didDiscover = discoveredModels.length > 0;
         let lastErrorMsg = '';
 
-        for (let i = 0; i < candidates.length; i++) {
-          const modelName = candidates[i];
+        while (queue.length > 0) {
+          const modelName = queue.shift();
+          if (!modelName || tried.has(modelName)) continue;
+          tried.add(modelName);
+
           const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
           const res = await fetch(url, {
             method: 'POST',
@@ -1570,34 +1661,48 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
             const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-            lastErrorMsg = msg;
-            const isModelUnavailable =
+            lastErrorMsg = '[' + modelName + '] ' + msg;
+
+            const isAuthError = /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg) || res.status === 401 || res.status === 403;
+            if (isAuthError) {
+              throw new Error('API Key 無效或權限不足，請點右上角「⚙️ API 設定」檢查金鑰。（' + msg + '）');
+            }
+
+            const isModelIssue =
               res.status === 404 ||
-              /no longer available|not found|not supported/i.test(msg);
-            if (isModelUnavailable && i < candidates.length - 1) {
+              /no longer available|not found|not supported|deprecated|does not exist|quota.*0/i.test(msg);
+
+            if (isModelIssue) {
+              if (!didDiscover) {
+                didDiscover = true;
+                try {
+                  const found = await discoverAvailableModels(state.apiKey);
+                  found.forEach((m) => { if (!tried.has(m)) queue.unshift(m); });
+                } catch (_) {}
+              }
               continue;
             }
-            if (res.status === 400 || res.status === 403) {
-              throw new Error('API Key 似乎無效或權限不足，請點右上角「⚙️ API 設定」檢查金鑰。（' + msg + '）');
-            }
+
             if (res.status === 429) {
-              throw new Error('免費額度暫時達到每分鐘上限，請稍候 10 秒再試一次喔！');
+              if (queue.some((m) => m && !tried.has(m))) continue;
+              throw new Error('免費額度暫時達到每分鐘上限，請稍候 10 秒再試一次喔！（' + msg + '）');
             }
-            throw new Error('Gemini 連線錯誤：' + msg);
+            throw new Error('Gemini 連線錯誤：' + lastErrorMsg);
           }
 
           if (modelName !== state.model) {
             state.model = modelName;
             localStorage.setItem(LS_MODEL, modelName);
+            syncModelSelectOptions(discoveredModels);
+            showToast('已自動切換為可用模型：' + modelName);
           }
 
           const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
           if (!raw) throw new Error('AI 沒有回傳內容，請再試一次。');
-          const cleaned = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-          return JSON.parse(cleaned);
+          return parseJsonLoose(raw);
         }
 
-        throw new Error('Gemini 連線錯誤：' + (lastErrorMsg || '目前模型暫時無法使用'));
+        throw new Error('Gemini 連線錯誤（已自動嘗試多款模型）：' + (lastErrorMsg || '請點「⚙️ API 設定 → 自動偵測可用模型」檢查金鑰'));
       }
 
       /* ===================== VOCAB HELPERS ===================== */
@@ -2622,10 +2727,34 @@
       });
 
       // Settings Modal Events
-      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        syncModelSelectOptions(discoveredModels);
+        openSettingsModal();
+      });
       document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
       document.getElementById('settingsModal').addEventListener('click', (e) => {
         if (e.target.id === 'settingsModal') closeSettingsModal();
+      });
+      document.getElementById('detectModelsBtn').addEventListener('click', async () => {
+        const keyInput = document.getElementById('apiKeyInput').value.trim();
+        const statusEl = document.getElementById('modelDetectStatus');
+        if (!keyInput) {
+          statusEl.textContent = '請先在上方貼上 Gemini API Key 再點偵測喔！';
+          return;
+        }
+        statusEl.textContent = '正在向 Google 查詢你的金鑰可用模型...';
+        try {
+          const found = await discoverAvailableModels(keyInput);
+          if (!found.length) {
+            statusEl.textContent = '沒有找到可用的對話模型，請確認金鑰是否有效。';
+            return;
+          }
+          state.model = found[0];
+          syncModelSelectOptions(found);
+          statusEl.textContent = '偵測成功！共找到 ' + found.length + ' 款可用模型，已自動選好最推薦的 ' + found[0] + '（請按下方「儲存設定」）。';
+        } catch (err) {
+          statusEl.textContent = '偵測失敗：' + (err.message || '請檢查網路或金鑰');
+        }
       });
       document.getElementById('saveSettingsBtn').addEventListener('click', () => {
         state.apiKey = document.getElementById('apiKeyInput').value.trim();
@@ -2638,7 +2767,7 @@
         localStorage.setItem(LS_AUTO, String(state.autoCollect));
         syncApiBanner();
         closeSettingsModal();
-        showToast('設定已儲存！');
+        showToast('設定已儲存！（模型：' + state.model + '）');
       });
       document.getElementById('clearKeyBtn').addEventListener('click', () => {
         state.apiKey = '';
