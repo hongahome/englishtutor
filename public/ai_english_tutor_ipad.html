@@ -684,14 +684,18 @@
       <div id="theaterModeView" class="theater-grid hidden">
         <div class="stack">
           <div class="theater-screen">
-            <div class="between" style="border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 12px;">
+            <div class="between" style="border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 12px; gap: 8px;">
               <div style="font-size: 13px; color: #cbd5e1;" id="theaterTopicLabel">電視字幕口說劇院 · 日常聊天</div>
-              <button class="btn-soft" id="theaterToggleZhBtn" style="background: rgba(255,255,255,0.14); color: #fff; min-height: 36px;">👁️ 隱藏中文（練純聽力）</button>
+              <div class="row" style="gap: 8px;">
+                <button class="btn-soft" id="theaterVoiceToggleBtn" style="background: rgba(52,211,153,0.18); color: #6ee7b7; min-height: 36px; font-size: 13px;">🎙️ AI 女聲</button>
+                <button class="btn-soft" id="theaterToggleZhBtn" style="background: rgba(255,255,255,0.14); color: #fff; min-height: 36px; font-size: 13px;">👁️ 隱藏中文</button>
+              </div>
             </div>
 
             <div class="theater-stage">
               <p class="subtitle-en" id="theaterEnSubtitle">Hey! Good to see you today. What do you want to talk about?</p>
               <div class="subtitle-zh" id="theaterZhSubtitle">嗨！今天很高興見到你。你今天想聊什麼呢？</div>
+              <div id="theaterStatusHint" style="margin-top: 10px; font-size: 13px; color: #6ee7b7; min-height: 20px;"></div>
             </div>
 
             <div class="between" style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 14px;">
@@ -1121,129 +1125,187 @@
         return new Blob([buffer], { type: 'audio/wav' });
       }
 
-      async function fetchGeminiFemaleVoiceUrl(text) {
+      let preferredTtsModelIdx = -1;
+      let ttsCooldownUntil = 0;
+      const ttsInflightMap = new Map();
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        if (typeof AbortController === 'undefined') {
+          return fetch(url, options);
+        }
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+        } finally {
+          clearTimeout(tid);
+        }
+      }
+
+      async function fetchGeminiFemaleVoiceUrl(text, timeoutMs) {
         const cleaned = String(text || '').trim().slice(0, 500);
         if (!cleaned || !state.apiKey) return null;
         if (ttsBlobCache.has(cleaned)) {
           return ttsBlobCache.get(cleaned);
         }
+        if (Date.now() < ttsCooldownUntil) {
+          return null;
+        }
+        if (ttsInflightMap.has(cleaned)) {
+          return ttsInflightMap.get(cleaned);
+        }
 
-        const ttsAttempts = [
-          {
-            model: 'gemini-3.8-flash-lite-tts',
-            body: {
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: cleaned,
-                      speechMetadata: {
-                        style:
-                          'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.',
+        const task = (async () => {
+          const ttsAttempts = [
+            {
+              model: 'gemini-3.8-flash-lite-tts',
+              body: {
+                contents: [
+                  {
+                    role: 'user',
+                    parts: [
+                      {
+                        text: cleaned,
+                        speechMetadata: {
+                          style:
+                            'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.',
+                        },
                       },
+                    ],
+                  },
+                ],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: 'Kore' },
                     },
-                  ],
-                },
-              ],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: 'Kore' },
                   },
                 },
               },
             },
-          },
-          {
-            model: 'gemini-2.5-flash-preview-tts',
-            body: {
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text:
-                        'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n' +
-                        cleaned,
+            {
+              model: 'gemini-2.5-flash-preview-tts',
+              body: {
+                contents: [
+                  {
+                    role: 'user',
+                    parts: [
+                      {
+                        text:
+                          'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n' +
+                          cleaned,
+                      },
+                    ],
+                  },
+                ],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName: 'Kore' },
                     },
-                  ],
-                },
-              ],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: 'Kore' },
                   },
                 },
               },
             },
-          },
-        ];
+          ];
 
-        let inlineData = null;
-        for (const attempt of ttsAttempts) {
-          const url =
-            'https://generativelanguage.googleapis.com/v1beta/models/' +
-            encodeURIComponent(attempt.model) +
-            ':generateContent?key=' +
-            encodeURIComponent(state.apiKey);
-          try {
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(attempt.body),
-            });
-            if (!res.ok) continue;
-            const data = await res.json().catch(() => null);
-            const found =
-              data &&
-              data.candidates &&
-              data.candidates[0] &&
-              data.candidates[0].content &&
-              data.candidates[0].content.parts &&
-              data.candidates[0].content.parts[0] &&
-              data.candidates[0].content.parts[0].inlineData;
-            if (found && found.data) {
-              inlineData = found;
+          const order = preferredTtsModelIdx >= 0
+            ? [preferredTtsModelIdx]
+            : [0, 1];
+
+          let inlineData = null;
+          let gotRateLimitOrUnsupported = false;
+          const perAttemptTimeout = timeoutMs || 2800;
+
+          for (const idx of order) {
+            const attempt = ttsAttempts[idx];
+            const url =
+              'https://generativelanguage.googleapis.com/v1beta/models/' +
+              encodeURIComponent(attempt.model) +
+              ':generateContent?key=' +
+              encodeURIComponent(state.apiKey);
+            try {
+              const res = await fetchWithTimeout(
+                url,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(attempt.body),
+                },
+                perAttemptTimeout
+              );
+              if (!res.ok) {
+                if (res.status === 429 || res.status === 404 || res.status === 400) {
+                  gotRateLimitOrUnsupported = true;
+                }
+                continue;
+              }
+              const data = await res.json().catch(() => null);
+              const found =
+                data &&
+                data.candidates &&
+                data.candidates[0] &&
+                data.candidates[0].content &&
+                data.candidates[0].content.parts &&
+                data.candidates[0].content.parts[0] &&
+                data.candidates[0].content.parts[0].inlineData;
+              if (found && found.data) {
+                inlineData = found;
+                preferredTtsModelIdx = idx;
+                break;
+              }
+            } catch (_) {
+              // Timed out or network hiccup — immediately fall back so voice never stalls
               break;
             }
-          } catch (_) {
-            // Try next TTS model or fall back to browser voice
           }
-        }
-        if (!inlineData || !inlineData.data) return null;
 
-        const bytes = base64ToUint8Array(inlineData.data);
-        const mime = String(inlineData.mimeType || '').toLowerCase();
-        const isRiff =
-          bytes.length >= 4 &&
-          bytes[0] === 0x52 &&
-          bytes[1] === 0x49 &&
-          bytes[2] === 0x46 &&
-          bytes[3] === 0x46;
-
-        let blob;
-        if (isRiff || mime.includes('audio/wav') || mime.includes('audio/mpeg') || mime.includes('audio/ogg')) {
-          blob = new Blob([bytes], { type: isRiff ? 'audio/wav' : mime || 'audio/wav' });
-        } else {
-          const rateMatch = mime.match(/rate=(\d+)/);
-          const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-          blob = wrapPcm16AsWav(bytes, sampleRate);
-        }
-
-        const blobUrl = URL.createObjectURL(blob);
-        if (ttsBlobCache.size >= TTS_CACHE_MAX) {
-          const firstKey = ttsBlobCache.keys().next().value;
-          if (firstKey) {
-            URL.revokeObjectURL(ttsBlobCache.get(firstKey));
-            ttsBlobCache.delete(firstKey);
+          if (!inlineData || !inlineData.data) {
+            if (gotRateLimitOrUnsupported && preferredTtsModelIdx === -1) {
+              // Pause AI TTS retries for 45s if key lacks TTS model access or hit rate limit
+              ttsCooldownUntil = Date.now() + 45000;
+            }
+            return null;
           }
+
+          const bytes = base64ToUint8Array(inlineData.data);
+          const mime = String(inlineData.mimeType || '').toLowerCase();
+          const isRiff =
+            bytes.length >= 4 &&
+            bytes[0] === 0x52 &&
+            bytes[1] === 0x49 &&
+            bytes[2] === 0x46 &&
+            bytes[3] === 0x46;
+
+          let blob;
+          if (isRiff || mime.includes('audio/wav') || mime.includes('audio/mpeg') || mime.includes('audio/ogg')) {
+            blob = new Blob([bytes], { type: isRiff ? 'audio/wav' : mime || 'audio/wav' });
+          } else {
+            const rateMatch = mime.match(/rate=(\d+)/);
+            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            blob = wrapPcm16AsWav(bytes, sampleRate);
+          }
+
+          const blobUrl = URL.createObjectURL(blob);
+          if (ttsBlobCache.size >= TTS_CACHE_MAX) {
+            const firstKey = ttsBlobCache.keys().next().value;
+            if (firstKey) {
+              URL.revokeObjectURL(ttsBlobCache.get(firstKey));
+              ttsBlobCache.delete(firstKey);
+            }
+          }
+          ttsBlobCache.set(cleaned, blobUrl);
+          return blobUrl;
+        })();
+
+        ttsInflightMap.set(cleaned, task);
+        try {
+          return await task;
+        } finally {
+          ttsInflightMap.delete(cleaned);
         }
-        ttsBlobCache.set(cleaned, blobUrl);
-        return blobUrl;
       }
 
       function pickVoice() {
@@ -1472,6 +1534,14 @@
         let latestInterim = '';
         let reported = false;
         let hadErr = false;
+        let silenceStopTimer = null;
+
+        const clearSilenceTimer = () => {
+          if (silenceStopTimer) {
+            clearTimeout(silenceStopTimer);
+            silenceStopTimer = null;
+          }
+        };
 
         rec.onresult = function (ev) {
           let interim = '';
@@ -1482,10 +1552,20 @@
           }
           latestInterim = interim.trim();
           const joined = (finalText + latestInterim).trim();
-          if (joined && onInterim) onInterim(joined);
+          if (joined) {
+            if (onInterim) onInterim(joined);
+            // Snappy silence auto-stop: submit 1.15s after user stops talking instead of waiting 2.5s+ on Safari
+            clearSilenceTimer();
+            silenceStopTimer = setTimeout(() => {
+              if (activeRec === rec) {
+                try { rec.stop(); } catch (_) {}
+              }
+            }, 1150);
+          }
         };
 
         rec.onerror = function (ev) {
+          clearSilenceTimer();
           hadErr = true;
           if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
             onErr('尚未開啟麥克風權限，請到 Safari 網站設定允許使用麥克風。');
@@ -1497,6 +1577,7 @@
         };
 
         rec.onend = function () {
+          clearSilenceTimer();
           activeRec = null;
           const out = (finalText || latestInterim).trim();
           if (out && !reported) {
@@ -1627,11 +1708,14 @@
         }
       }
 
-      async function callGeminiJSON(systemText, userText, inlineImage) {
+      const modelsWithoutThinkingConfig = new Set();
+
+      async function callGeminiJSON(systemText, userText, inlineImage, opts) {
         if (!state.apiKey) {
           openSettingsModal();
           throw new Error('請先貼上你的免費 Gemini API Key 再開始喔！');
         }
+        const options = opts || {};
         const userParts = [];
         if (inlineImage && inlineImage.data) {
           userParts.push({ inlineData: { mimeType: inlineImage.mimeType || 'image/jpeg', data: inlineImage.data } });
@@ -1649,16 +1733,56 @@
           tried.add(modelName);
 
           const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemText }] },
-              contents: [{ role: 'user', parts: userParts }],
-              generationConfig: { responseMimeType: 'application/json' },
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
+
+          const buildGenConfig = (allowThinkingZero) => {
+            const cfg = { responseMimeType: 'application/json' };
+            if (options.maxOutputTokens) cfg.maxOutputTokens = options.maxOutputTokens;
+            if (allowThinkingZero && options.fast && !modelsWithoutThinkingConfig.has(modelName)) {
+              cfg.thinkingConfig = { thinkingBudget: 0 };
+            }
+            return cfg;
+          };
+
+          const sendRequest = async (allowThinkingZero) => {
+            return fetchWithTimeout(
+              url,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: systemText }] },
+                  contents: [{ role: 'user', parts: userParts }],
+                  generationConfig: buildGenConfig(allowThinkingZero),
+                }),
+              },
+              options.timeoutMs || 18000
+            );
+          };
+
+          let res;
+          try {
+            res = await sendRequest(true);
+          } catch (netErr) {
+            if (netErr && netErr.name === 'AbortError') {
+              throw new Error('連線逾時（網路偏慢），請再說一次或點重試喔！');
+            }
+            throw new Error('網路連線不穩，請確認 Wi-Fi 狀態後再試一次。');
+          }
+
+          let data = await res.json().catch(() => ({}));
+
+          // If a model rejects thinkingConfig, remember it and retry cleanly once without thinkingConfig
+          if (!res.ok && res.status === 400 && options.fast && !modelsWithoutThinkingConfig.has(modelName)) {
+            const errMsg = (data && data.error && data.error.message) || '';
+            if (/thinking|budget|unknown name/i.test(errMsg)) {
+              modelsWithoutThinkingConfig.add(modelName);
+              try {
+                res = await sendRequest(false);
+                data = await res.json().catch(() => ({}));
+              } catch (_) {}
+            }
+          }
+
           if (!res.ok) {
             const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
             lastErrorMsg = '[' + modelName + '] ' + msg;
@@ -1807,19 +1931,56 @@
         return null;
       }
 
+      let theaterWordSpans = [];
+      let theaterLastRenderedText = '';
+
+      function syncTheaterVoiceToggleUI() {
+        const btn = document.getElementById('theaterVoiceToggleBtn');
+        if (!btn) return;
+        if (state.voiceEngine === 'ai') {
+          btn.textContent = '🎙️ AI 女聲';
+          btn.style.background = 'rgba(52,211,153,0.18)';
+          btn.style.color = '#6ee7b7';
+        } else {
+          btn.textContent = '⚡ 極速秒播';
+          btn.style.background = 'rgba(255,255,255,0.16)';
+          btn.style.color = '#fde68a';
+        }
+      }
+
+      function setTheaterStatusHint(msg) {
+        const el = document.getElementById('theaterStatusHint');
+        if (el) el.textContent = msg || '';
+      }
+
+      function updateTheaterKaraoke(activeWordIdx) {
+        for (let i = 0; i < theaterWordSpans.length; i++) {
+          theaterWordSpans[i].classList.toggle('active', i === activeWordIdx);
+        }
+      }
+
       function renderTheaterPanel(activeWordIdx) {
         const ai = getLatestAI();
         const user = getLatestUser();
         document.getElementById('theaterTopicLabel').textContent = '電視字幕口說劇院 · 目前話題：' + state.topic;
-        const words = (ai.text || '').trim().split(/\s+/).filter(Boolean);
-        document.getElementById('theaterEnSubtitle').innerHTML = words.map((w, idx) => {
-          return '<span class="karaoke-word' + (idx === activeWordIdx ? ' active' : '') + '">' + escapeHtml(w) + '</span>';
-        }).join(' ');
+        syncTheaterVoiceToggleUI();
+
+        const currentText = (ai.text || '').trim();
+        const subEl = document.getElementById('theaterEnSubtitle');
+        if (currentText !== theaterLastRenderedText) {
+          theaterLastRenderedText = currentText;
+          const words = currentText.split(/\s+/).filter(Boolean);
+          subEl.innerHTML = words.map((w) => '<span class="karaoke-word">' + escapeHtml(w) + '</span>').join(' ');
+          theaterWordSpans = Array.from(subEl.querySelectorAll('.karaoke-word'));
+        }
+        updateTheaterKaraoke(typeof activeWordIdx === 'number' ? activeWordIdx : -1);
+
         const zhEl = document.getElementById('theaterZhSubtitle');
         zhEl.textContent = ai.chineseTranslation || '';
         zhEl.classList.toggle('hidden', !state.theaterShowZh);
-        document.getElementById('theaterToggleZhBtn').textContent = state.theaterShowZh ? '👁️ 隱藏中文（練純聽力）' : '👁️ 顯示中文翻譯';
+        document.getElementById('theaterToggleZhBtn').textContent = state.theaterShowZh ? '👁️ 隱藏中文' : '👁️ 顯示中文';
         document.getElementById('theaterCoachTip').textContent = ai.coachTip || '';
+        setTheaterStatusHint(state.loadingChat ? '學姊正在思考怎麼接你的話...' : '');
 
         const uCard = document.getElementById('theaterUserSpokenCard');
         if (user) {
@@ -1846,7 +2007,22 @@
       function playTheaterVoice() {
         const ai = getLatestAI();
         if (!ai || !ai.text) return;
-        speak(ai.text, state.theaterSpeed, (idx) => renderTheaterPanel(idx), () => renderTheaterPanel(-1));
+        const needsFetch = state.voiceEngine === 'ai' && state.apiKey && !ttsBlobCache.has(ai.text.trim().slice(0, 500)) && Date.now() >= ttsCooldownUntil;
+        if (needsFetch) {
+          setTheaterStatusHint('🔊 正在載入溫柔女聲（若超過 2.8 秒會自動改極速語音）...');
+        }
+        speak(
+          ai.text,
+          state.theaterSpeed,
+          (idx) => {
+            if (idx === 0) setTheaterStatusHint('');
+            updateTheaterKaraoke(idx);
+          },
+          () => {
+            setTheaterStatusHint('');
+            updateTheaterKaraoke(-1);
+          }
+        );
       }
 
       async function sendChat(text, startTopicPrompt) {
@@ -1862,21 +2038,25 @@
 
         const isTheater = state.mode === 'theater';
         const sysPrompt =
-          '你是台灣高一學生溫柔親切的學姊英語私教（愛打電動看動漫）。絕對禁止機器人客服腔或課本味套話（禁止 "That is a great question!", "Certainly!"），請自然使用美式縮寫（I\'m, don\'t, wanna, kinda）與真實朋友反應（Oh nice!, Wait really?, Haha I feel you!）。\n' +
+          '你是台灣高一學生溫柔親切的學姊英語私教（愛打電動看動漫）。禁止機器人客服腔（禁止 "That is a great question!", "Certainly!"），請自然使用美式縮寫（I\'m, don\'t, wanna, kinda）與朋友反應（Oh nice!, Wait really?, Haha!）。\n' +
           DIFF_PROMPTS[state.difficulty] + '\n' +
           (isTheater
-            ? '因為現在是「電視字幕口說模式」，englishReply 嚴格限制 1~2 句超自然口語短句（每句不超過12字），像朋友一樣接話並順口拋出1個簡單小問題。'
-            : 'englishReply 嚴格限制 1~3 句自然短句（每句不超過12字），絕不長篇大論！') + '\n' +
-          '觀察學生英文表現動態微調難度；若他有文法小錯不要批評，溫柔接話並把更自然說法用1~2句台灣白話文寫在 coachTip。\n' +
-          '一律回傳純 JSON：{"englishReply":"","chineseTranslation":"","coachTip":"","vocabList":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}，vocabList 挑 2~4 個核心字，中文用台灣繁體中文。';
+            ? '現在是「電視字幕口說模式」，englishReply 嚴格限制 1~2 句超短口語（每句≤10字），接話並拋出 1 個好接的小問題。'
+            : 'englishReply 嚴格限制 1~3 句自然短句（每句≤12字），絕不長篇大論！') + '\n' +
+          '若有文法小錯不要批評，溫柔把更自然講法用 1 句白話寫在 coachTip。\n' +
+          '只回傳純 JSON：{"englishReply":"","chineseTranslation":"","coachTip":"","vocabList":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}，vocabList 挑 2~3 個核心字，中文用台灣繁體中文。';
 
-        const recent = state.messages.slice(-8).map((m) => (m.role === 'user' ? '學生: ' : '私教: ') + m.text).join('\n');
+        const recent = state.messages.slice(isTheater ? -6 : -8).map((m) => (m.role === 'user' ? '學生: ' : '私教: ') + m.text).join('\n');
         const userPrompt = startTopicPrompt
-          ? '主題：「' + startTopicPrompt + '」。請主動用輕鬆有趣的短句跟高一學生打招呼開聊！'
-          : '主題：「' + state.topic + '」\n對話紀錄：\n' + recent + '\n請回覆學生最後一句話。';
+          ? '主題：「' + startTopicPrompt + '」。用輕鬆短句打招呼開聊！'
+          : '主題：「' + state.topic + '」\n' + recent + '\n請自然接續回覆。';
 
         try {
-          const data = await callGeminiJSON(sysPrompt, userPrompt);
+          const data = await callGeminiJSON(sysPrompt, userPrompt, null, {
+            fast: true,
+            maxOutputTokens: isTheater ? 380 : 520,
+            timeoutMs: 15000,
+          });
           const aiMsg = {
             id: 'a_' + Date.now(),
             role: 'assistant',
@@ -1894,7 +2074,12 @@
           }
           state.loadingChat = false;
           renderChatFeed();
-          if (isTheater) playTheaterVoice();
+          if (isTheater) {
+            playTheaterVoice();
+          } else if (state.voiceEngine === 'ai' && state.apiKey) {
+            // Prefetch AI female voice in background for chat mode so tapping play is instant
+            fetchGeminiFemaleVoiceUrl(aiMsg.text, 3500).catch(() => {});
+          }
         } catch (err) {
           state.loadingChat = false;
           renderChatFeed();
@@ -2409,6 +2594,15 @@
       });
 
       // Theater Controls
+      document.getElementById('theaterVoiceToggleBtn').addEventListener('click', () => {
+        state.voiceEngine = state.voiceEngine === 'ai' ? 'system' : 'ai';
+        localStorage.setItem(LS_VOICE_ENGINE, state.voiceEngine);
+        if (state.voiceEngine === 'ai') ttsCooldownUntil = 0;
+        syncTheaterVoiceToggleUI();
+        showToast(state.voiceEngine === 'ai' ? '已切換為：溫柔真人女聲 AI' : '已切換為：極速零延遲系統語音');
+        playTheaterVoice();
+      });
+
       document.getElementById('theaterToggleZhBtn').addEventListener('click', () => {
         state.theaterShowZh = !state.theaterShowZh;
         renderTheaterPanel(-1);
@@ -2434,7 +2628,7 @@
         const interim = document.getElementById('theaterInterimBox');
         if (activeRec) { activeRec.stop(); return; }
         btn.classList.add('recording');
-        lbl.textContent = '正在聽你說英文⋯（講完自動送出）';
+        lbl.textContent = '正在聽你說英文⋯（停頓 1 秒自動送出，或再點一下立即送）';
         interim.classList.remove('hidden');
         interim.textContent = '';
         listenEnglish(
