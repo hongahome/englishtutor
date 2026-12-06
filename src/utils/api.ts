@@ -1,0 +1,88 @@
+import {
+  ArticleResult,
+  ChatDisplayMode,
+  DifficultyLevel,
+  GrammarResult,
+  PhotoTranslateResult,
+  VocabItem,
+} from '../types/tutor';
+
+export interface ChatApiResponse {
+  englishReply: string;
+  chineseTranslation: string;
+  coachTip: string;
+  vocabList: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const errMsg =
+      typeof payload?.error === 'string'
+        ? payload.error
+        : `連線發生錯誤（狀態碼 ${response.status}），請稍後再試一次。`;
+    throw new Error(errMsg);
+  }
+  return payload as T;
+}
+
+export function requestTutorChat(params: {
+  messages: { role: 'user' | 'assistant'; text: string }[];
+  topic: string;
+  difficulty: DifficultyLevel;
+  mode: ChatDisplayMode;
+  startTopic?: boolean;
+}): Promise<ChatApiResponse> {
+  return postJson<ChatApiResponse>('/api/tutor/chat', params);
+}
+
+export function requestGrammarCheck(params: {
+  sentence: string;
+  difficulty: DifficultyLevel;
+}): Promise<GrammarResult> {
+  return postJson<GrammarResult>('/api/tutor/grammar', params);
+}
+
+export function requestArticleBreakdown(params: {
+  articleText: string;
+  difficulty: DifficultyLevel;
+}): Promise<ArticleResult> {
+  return postJson<ArticleResult>('/api/tutor/article', params);
+}
+
+export function requestPhotoTranslate(params: {
+  imageBase64: string;
+  mimeType: string;
+  difficulty: DifficultyLevel;
+}): Promise<PhotoTranslateResult> {
+  return postJson<PhotoTranslateResult>('/api/tutor/photo-translate', params);
+}
+
+export async function requestTtsAudioBlob(
+  text: string,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const response = await fetch('/api/tutor/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  });
+
+  if (!response.ok) {
+    const errPayload = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof errPayload?.error === 'string'
+        ? errPayload.error
+        : `語音合成暫時不可用（${response.status}）`
+    );
+  }
+
+  return response.blob();
+}

@@ -1,0 +1,78 @@
+export type DifficultyLevel = 'foundation' | 'bridge' | 'challenge';
+
+export type ActiveTab = 'chat' | 'grammar' | 'article' | 'photo' | 'vocab';
+
+export type ChatDisplayMode = 'chat' | 'theater';
+
+export type SpeechSpeed = 0.75 | 0.88 | 1.0;
+
+export type VoiceEngine = 'ai' | 'system';
+
+export interface VocabItem {
+  id: string;
+  word: string;
+  kkOrPhonetic: string;
+  pos: string;
+  meaning: string;
+  example: string;
+  mastered?: boolean;
+  addedAt?: number;
+  source?: string;
+}
+
+export interface ChatTurn {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  chineseTranslation?: string;
+  coachTip?: string;
+  vocabList?: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+  timestamp: number;
+}
+
+export interface GrammarResult {
+  original: string;
+  corrected: string;
+  correctedZh: string;
+  natural: string;
+  naturalZh: string;
+  explanation: string;
+  vocabList: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}
+
+export interface ArticleSentence {
+  en: string;
+  zh: string;
+  note?: string;
+}
+
+export interface ArticleResult {
+  summaryZh: string;
+  sentences: ArticleSentence[];
+  vocabList: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}
+
+export interface PhotoTranslateResult {
+  sceneContext: string;
+  summaryZh: string;
+  sentences: ArticleSentence[];
+  vocabList: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}
+
+export interface AppSettings {
+  defaultSpeed: SpeechSpeed;
+  autoCollectVocab: boolean;
+  defaultShowTranslation: boolean;
+  voiceEngine: VoiceEngine;
+}
+
+export interface PronunciationComparison {
+  spoken: string;
+  accuracy: number;
+  feedbackTitle: string;
+  feedbackDetail: string;
+  words: {
+    text: string;
+    matched: boolean;
+  }[];
+}
