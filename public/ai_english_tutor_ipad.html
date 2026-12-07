@@ -475,16 +475,27 @@
       background: #f7fafd;
       border: 1px solid var(--border);
       font-size: 14px;
+      max-width: 100%;
+      overflow-wrap: break-word;
     }
 
-    .word-ok { color: #047857; font-weight: 700; margin-right: 6px; }
+    .follow-words-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 7px;
+      margin-top: 8px;
+      font-size: 16px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .word-ok { color: #047857; font-weight: 700; }
     .word-miss {
       color: #b45309;
       font-weight: 700;
       text-decoration: underline;
       text-decoration-color: #f59e0b;
       text-underline-offset: 4px;
-      margin-right: 6px;
     }
 
     /* Grammar 2-col */
@@ -606,6 +617,23 @@
       .container { padding: 14px 12px 96px; }
       .card { padding: 16px; }
     }
+
+    @media (max-width: 480px) {
+      .topbar-inner { gap: 8px; padding: 0 12px; }
+      .brand { font-size: 15px; }
+      .toolbar-row { margin-bottom: 10px; gap: 8px; }
+      .theater-screen { padding: 12px 12px; border-radius: 18px; }
+      .theater-stage { padding: 10px 4px; min-height: 96px; }
+      .subtitle-en { font-size: clamp(19px, 5.5vw, 25px); line-height: 1.35; }
+      .subtitle-zh { font-size: 14px; margin-top: 6px; }
+      .theater-screen .between { flex-wrap: wrap; gap: 8px; }
+      .theater-screen .segmented { flex: 1 1 auto; justify-content: center; }
+      .theater-screen .seg-btn { padding: 6px 9px; font-size: 12px; }
+      #theaterReplayBtn { min-height: 38px !important; padding: 6px 12px; font-size: 13px; }
+      .big-mic-wrap { padding: 14px 12px; }
+      .big-mic-btn { width: 70px; height: 70px; font-size: 28px; box-shadow: 0 0 0 7px rgba(5, 150, 105, 0.12); }
+      .theater-mic-subhint { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -622,7 +650,10 @@
         <button class="nav-btn" data-tab="vocab">🎒 我的單字庫 (<span id="navVocabCount" class="tabular">0</span>)</button>
       </nav>
 
-      <button class="btn-navy" id="openSettingsBtn">⚙️ API 設定</button>
+      <div class="row" style="gap: 6px; flex-wrap: nowrap;">
+        <button class="btn-mint-soft" id="globalVoiceToggleBtn" type="button" title="切換 AI 真人女聲或手機內建語音" style="min-height: 38px; padding: 6px 10px; font-size: 12px; font-weight: 800; white-space: nowrap;">🎙️ AI女聲</button>
+        <button class="btn-navy" id="openSettingsBtn" style="min-height: 38px; padding: 6px 12px; font-size: 13px; white-space: nowrap;">⚙️ 設定</button>
+      </div>
     </div>
   </header>
 
@@ -710,10 +741,10 @@
 
           <div class="card big-mic-wrap">
             <button class="big-mic-btn" id="theaterMicBtn" type="button" aria-label="點擊說英文">🎙️</button>
-            <div style="margin-top: 14px; font-size: 17px; font-weight: 800;" id="theaterMicLabel">點擊說英文</div>
-            <div class="small" style="margin-top: 4px;">文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！</div>
-            <div id="theaterInterimBox" class="small hidden" style="margin-top: 10px; font-weight: 700; color: var(--navy);"></div>
-            <div class="row" style="width: 100%; max-width: 520px; margin-top: 16px;">
+            <div style="margin-top: 10px; font-size: 16px; font-weight: 800;" id="theaterMicLabel">點擊說英文</div>
+            <div class="small theater-mic-subhint" style="margin-top: 4px;">文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！</div>
+            <div id="theaterInterimBox" class="small hidden" style="margin-top: 8px; font-weight: 700; color: var(--navy);"></div>
+            <div class="row" style="width: 100%; max-width: 520px; margin-top: 12px;">
               <input class="input" id="theaterTextInput" placeholder="不方便講話時，也可以直接打英文回覆..." style="flex: 1;" />
               <button class="btn-navy" id="theaterTextSendBtn" type="button">送出</button>
             </div>
@@ -764,14 +795,16 @@
       <div id="grammarResultArea" class="stack hidden"></div>
     </section>
 
-    <!-- ==================== TAB 3: ARTICLE BREAKDOWN ==================== -->
+    <!-- ==================== TAB 3: ARTICLE BREAKDOWN & WORD LOOKUP ==================== -->
     <section id="tab-article" class="stack hidden">
       <div class="card">
-        <div style="font-size: 20px; font-weight: 800;">📰 文章精讀翻譯・短篇拆解機</div>
-        <div class="small" style="margin-top: 4px;">貼上看不懂的英文文章、課文或遊戲說明，幫你切成一句一句中英對照卡片並挑出必背單字。</div>
-        <textarea class="textarea" id="articleInput" rows="5" style="margin-top: 12px;" placeholder="把一段英文文章貼在這裡..."></textarea>
+        <div style="font-size: 20px; font-weight: 800;">📰 文章精讀翻譯・單字雙向快查</div>
+        <div class="small" style="margin-top: 4px;">貼上英文文章會自動逐句拆解；直接輸入單字或片語（支援英翻中、中翻英）會自動切換精簡單字翻譯。</div>
+        <textarea class="textarea" id="articleInput" rows="4" style="margin-top: 12px;" placeholder="貼上英文文章拆解，或直接輸入單字／片語（例如：hang out、緊張）..."></textarea>
         <div class="row" style="margin-top: 10px;">
-          <span class="small">範例文章：</span>
+          <span class="small">快速體驗：</span>
+          <button class="btn-mint-soft article-sample" data-sample="hang out">查英文：hang out</button>
+          <button class="btn-mint-soft article-sample" data-sample="緊張">查中文：緊張</button>
           <button class="btn-soft article-sample" data-sample="On your first day in Minecraft, gather wood as fast as possible. You need a crafting table to make simple tools. Before the sun goes down, build a small shelter so monsters cannot attack you at night.">Minecraft 攻略</button>
           <button class="btn-soft article-sample" data-sample="Joining a school club is a great way to make new friends in senior high school. Even if you feel shy at first, everyone shares the same interest. Practicing together after class makes high school life much more exciting.">高一社團生活</button>
         </div>
@@ -880,7 +913,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="between" style="margin-bottom: 14px;">
-        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定</div>
+        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定 <span class="mono small" style="margin-left: 6px; color: var(--mint);">v40</span></div>
         <button class="btn-soft" id="closeSettingsBtn">關閉</button>
       </div>
 
@@ -1048,21 +1081,52 @@
         toastTimer = setTimeout(() => { box.style.display = 'none'; }, 2400);
       }
 
-      /* ===================== SPEECH SYNTHESIS (WARM AI FEMALE VOICE + FALLBACK) ===================== */
+      /* ===================== SPEECH SYNTHESIS (TRUE STREAMING AI FEMALE VOICE + MOBILE AUDIO) ===================== */
       let karaokeFallbackTimer = null;
       let karaokeRafId = null;
       let activeRec = null;
       let activeSpeakSession = 0;
+      let activeTtsAbortCtrl = null;
+      let sharedAudioCtx = null;
+      let activeAudioSources = [];
       let sharedAudioEl = null;
       let audioUnlocked = false;
-      const ttsBlobCache = new Map();
+      const ttsPcmCache = new Map();
       const TTS_CACHE_MAX = 40;
 
-      // Tiny silent WAV used once on first user gesture to unlock iPad Safari <audio> playback
+      // Tiny silent WAV used once on first user gesture to unlock iOS/Android media playback
       const SILENT_WAV_DATA_URI =
         'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
+      function getAudioContext() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!sharedAudioCtx) {
+          try {
+            sharedAudioCtx = new Ctx();
+          } catch (_) {
+            return null;
+          }
+        }
+        return sharedAudioCtx;
+      }
+
       function ensureAudioUnlocked() {
+        const ctx = getAudioContext();
+        if (ctx) {
+          try {
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            if (!audioUnlocked) {
+              const silentBuf = ctx.createBuffer(1, 1, 22050);
+              const src = ctx.createBufferSource();
+              src.buffer = silentBuf;
+              src.connect(ctx.destination);
+              src.start(0);
+            }
+          } catch (_) {}
+        }
         if (!sharedAudioEl) {
           sharedAudioEl = new Audio();
           sharedAudioEl.playsInline = true;
@@ -1086,8 +1150,9 @@
         } catch (_) {}
       }
 
-      window.addEventListener('pointerdown', ensureAudioUnlocked, { once: true, passive: true });
-      window.addEventListener('touchstart', ensureAudioUnlocked, { once: true, passive: true });
+      window.addEventListener('pointerdown', ensureAudioUnlocked, { passive: true });
+      window.addEventListener('touchstart', ensureAudioUnlocked, { passive: true });
+      window.addEventListener('click', ensureAudioUnlocked, { passive: true });
 
       function base64ToUint8Array(b64) {
         const bin = atob(b64);
@@ -1096,33 +1161,145 @@
         return out;
       }
 
-      function wrapPcm16AsWav(pcmBytes, sampleRate) {
-        const rate = sampleRate || 24000;
-        const numChannels = 1;
-        const bitsPerSample = 16;
-        const byteRate = (rate * numChannels * bitsPerSample) / 8;
-        const blockAlign = (numChannels * bitsPerSample) / 8;
-        const dataSize = pcmBytes.byteLength;
-        const buffer = new ArrayBuffer(44 + dataSize);
-        const view = new DataView(buffer);
-        const writeStr = (offset, str) => {
-          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-        };
-        writeStr(0, 'RIFF');
-        view.setUint32(4, 36 + dataSize, true);
-        writeStr(8, 'WAVE');
-        writeStr(12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, numChannels, true);
-        view.setUint32(24, rate, true);
-        view.setUint32(28, byteRate, true);
-        view.setUint16(32, blockAlign, true);
-        view.setUint16(34, bitsPerSample, true);
-        writeStr(36, 'data');
-        view.setUint32(40, dataSize, true);
-        new Uint8Array(buffer, 44).set(pcmBytes);
-        return new Blob([buffer], { type: 'audio/wav' });
+      function getPaceBucket(rate) {
+        const r = Number(rate) || 1.0;
+        if (r <= 0.8) return 'slow';
+        if (r < 0.95) return 'medium';
+        return 'normal';
+      }
+
+      function getTtsCacheKey(text, rate) {
+        return String(text || '').trim().slice(0, 500) + '|' + getPaceBucket(rate);
+      }
+
+      function getTtsStyleInstruction(paceBucket) {
+        if (paceBucket === 'slow') {
+          return 'Warm, gentle, clear young female American English tutor speaking slowly and clearly for a beginner student, enunciating every word smoothly with natural friendly intonation, never robotic.';
+        }
+        if (paceBucket === 'medium') {
+          return 'Warm, gentle, clear young female American English tutor speaking at a relaxed, slightly slower-than-normal conversational pace like a friendly older sister. Clear articulation, soft smile in her voice, never robotic.';
+        }
+        return 'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.';
+      }
+
+      function getTtsAttempts(cleaned, paceBucket) {
+        const styleText = getTtsStyleInstruction(paceBucket);
+        const promptPrefix =
+          paceBucket === 'slow'
+            ? 'Speak the following English sentence slowly, gently, and clearly for a beginner student like a friendly young female American English tutor:\n'
+            : paceBucket === 'medium'
+            ? 'Speak the following English sentence at a relaxed, slightly slower conversational pace like a friendly young female American English tutor:\n'
+            : 'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n';
+
+        return [
+          {
+            model: 'gemini-3.8-flash-lite-tts',
+            body: {
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: cleaned,
+                      speechMetadata: { style: styleText },
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Kore' },
+                  },
+                },
+              },
+            },
+          },
+          {
+            model: 'gemini-2.5-flash-preview-tts',
+            body: {
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: promptPrefix + cleaned,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Kore' },
+                  },
+                },
+              },
+            },
+          },
+        ];
+      }
+
+      function stripWavHeaderIfPresent(bytes, fallbackRate) {
+        let sampleRate = fallbackRate || 24000;
+        if (
+          bytes.length >= 44 &&
+          bytes[0] === 0x52 &&
+          bytes[1] === 0x49 &&
+          bytes[2] === 0x46 &&
+          bytes[3] === 0x46
+        ) {
+          const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          const hdrRate = dv.getUint32(24, true);
+          if (hdrRate >= 8000 && hdrRate <= 96000) sampleRate = hdrRate;
+          let offset = 12;
+          while (offset + 8 <= bytes.length) {
+            const id =
+              String.fromCharCode(bytes[offset]) +
+              String.fromCharCode(bytes[offset + 1]) +
+              String.fromCharCode(bytes[offset + 2]) +
+              String.fromCharCode(bytes[offset + 3]);
+            const size = dv.getUint32(offset + 4, true);
+            if (id === 'data') {
+              return { pcmBytes: bytes.subarray(offset + 8), sampleRate };
+            }
+            offset += 8 + size;
+          }
+          return { pcmBytes: bytes.subarray(44), sampleRate };
+        }
+        return { pcmBytes: bytes, sampleRate };
+      }
+
+      function pcm16BytesToFloat32(pcmBytes) {
+        const count = Math.floor(pcmBytes.byteLength / 2);
+        const floats = new Float32Array(count);
+        const dv = new DataView(pcmBytes.buffer, pcmBytes.byteOffset, count * 2);
+        for (let i = 0; i < count; i++) {
+          floats[i] = dv.getInt16(i * 2, true) / 32768;
+        }
+        return floats;
+      }
+
+      function storePcmCache(cacheKey, entry) {
+        if (ttsPcmCache.size >= TTS_CACHE_MAX) {
+          const firstKey = ttsPcmCache.keys().next().value;
+          if (firstKey) ttsPcmCache.delete(firstKey);
+        }
+        ttsPcmCache.set(cacheKey, entry);
+      }
+
+      function mergeFloat32Chunks(chunks) {
+        let total = 0;
+        for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+        const merged = new Float32Array(total);
+        let offset = 0;
+        for (let i = 0; i < chunks.length; i++) {
+          merged.set(chunks[i], offset);
+          offset += chunks[i].length;
+        }
+        return merged;
       }
 
       let preferredTtsModelIdx = -1;
@@ -1142,85 +1319,23 @@
         }
       }
 
-      async function fetchGeminiFemaleVoiceUrl(text, timeoutMs) {
+      async function prefetchGeminiFemaleVoice(text, rate, timeoutMs) {
         const cleaned = String(text || '').trim().slice(0, 500);
         if (!cleaned || !state.apiKey) return null;
-        if (ttsBlobCache.has(cleaned)) {
-          return ttsBlobCache.get(cleaned);
-        }
-        if (Date.now() < ttsCooldownUntil) {
-          return null;
-        }
-        if (ttsInflightMap.has(cleaned)) {
-          return ttsInflightMap.get(cleaned);
-        }
+        const paceBucket = getPaceBucket(rate);
+        const cacheKey = cleaned + '|' + paceBucket;
+        if (ttsPcmCache.has(cacheKey)) return ttsPcmCache.get(cacheKey);
+        if (Date.now() < ttsCooldownUntil) return null;
+        if (ttsInflightMap.has(cacheKey)) return ttsInflightMap.get(cacheKey);
 
         const task = (async () => {
-          const ttsAttempts = [
-            {
-              model: 'gemini-3.8-flash-lite-tts',
-              body: {
-                contents: [
-                  {
-                    role: 'user',
-                    parts: [
-                      {
-                        text: cleaned,
-                        speechMetadata: {
-                          style:
-                            'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.',
-                        },
-                      },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: {
-                    voiceConfig: {
-                      prebuiltVoiceConfig: { voiceName: 'Kore' },
-                    },
-                  },
-                },
-              },
-            },
-            {
-              model: 'gemini-2.5-flash-preview-tts',
-              body: {
-                contents: [
-                  {
-                    role: 'user',
-                    parts: [
-                      {
-                        text:
-                          'Speak the following English sentence warmly, gently, and clearly like a friendly young female American English tutor:\n' +
-                          cleaned,
-                      },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: {
-                    voiceConfig: {
-                      prebuiltVoiceConfig: { voiceName: 'Kore' },
-                    },
-                  },
-                },
-              },
-            },
-          ];
-
-          const order = preferredTtsModelIdx >= 0
-            ? [preferredTtsModelIdx]
-            : [0, 1];
-
-          let inlineData = null;
+          const attempts = getTtsAttempts(cleaned, paceBucket);
+          const order = preferredTtsModelIdx >= 0 ? [preferredTtsModelIdx] : [0, 1];
+          const perAttemptTimeout = timeoutMs || 5500;
           let gotRateLimitOrUnsupported = false;
-          const perAttemptTimeout = timeoutMs || 2800;
 
           for (const idx of order) {
-            const attempt = ttsAttempts[idx];
+            const attempt = attempts[idx];
             const url =
               'https://generativelanguage.googleapis.com/v1beta/models/' +
               encodeURIComponent(attempt.model) +
@@ -1252,59 +1367,35 @@
                 data.candidates[0].content.parts[0] &&
                 data.candidates[0].content.parts[0].inlineData;
               if (found && found.data) {
-                inlineData = found;
                 preferredTtsModelIdx = idx;
-                break;
+                const mime = String(found.mimeType || '').toLowerCase();
+                const rateMatch = mime.match(/rate=(\d+)/);
+                const fallbackRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                const rawBytes = base64ToUint8Array(found.data);
+                const parsed = stripWavHeaderIfPresent(rawBytes, fallbackRate);
+                const entry = {
+                  samples: pcm16BytesToFloat32(parsed.pcmBytes),
+                  sampleRate: parsed.sampleRate,
+                };
+                storePcmCache(cacheKey, entry);
+                return entry;
               }
             } catch (_) {
-              // Timed out or network hiccup — immediately fall back so voice never stalls
               break;
             }
           }
 
-          if (!inlineData || !inlineData.data) {
-            if (gotRateLimitOrUnsupported && preferredTtsModelIdx === -1) {
-              // Pause AI TTS retries for 45s if key lacks TTS model access or hit rate limit
-              ttsCooldownUntil = Date.now() + 45000;
-            }
-            return null;
+          if (gotRateLimitOrUnsupported && preferredTtsModelIdx === -1) {
+            ttsCooldownUntil = Date.now() + 30000;
           }
-
-          const bytes = base64ToUint8Array(inlineData.data);
-          const mime = String(inlineData.mimeType || '').toLowerCase();
-          const isRiff =
-            bytes.length >= 4 &&
-            bytes[0] === 0x52 &&
-            bytes[1] === 0x49 &&
-            bytes[2] === 0x46 &&
-            bytes[3] === 0x46;
-
-          let blob;
-          if (isRiff || mime.includes('audio/wav') || mime.includes('audio/mpeg') || mime.includes('audio/ogg')) {
-            blob = new Blob([bytes], { type: isRiff ? 'audio/wav' : mime || 'audio/wav' });
-          } else {
-            const rateMatch = mime.match(/rate=(\d+)/);
-            const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-            blob = wrapPcm16AsWav(bytes, sampleRate);
-          }
-
-          const blobUrl = URL.createObjectURL(blob);
-          if (ttsBlobCache.size >= TTS_CACHE_MAX) {
-            const firstKey = ttsBlobCache.keys().next().value;
-            if (firstKey) {
-              URL.revokeObjectURL(ttsBlobCache.get(firstKey));
-              ttsBlobCache.delete(firstKey);
-            }
-          }
-          ttsBlobCache.set(cleaned, blobUrl);
-          return blobUrl;
+          return null;
         })();
 
-        ttsInflightMap.set(cleaned, task);
+        ttsInflightMap.set(cacheKey, task);
         try {
           return await task;
         } finally {
-          ttsInflightMap.delete(cleaned);
+          ttsInflightMap.delete(cacheKey);
         }
       }
 
@@ -1325,6 +1416,10 @@
 
       function stopSpeak() {
         activeSpeakSession += 1;
+        if (activeTtsAbortCtrl) {
+          try { activeTtsAbortCtrl.abort(); } catch (_) {}
+          activeTtsAbortCtrl = null;
+        }
         if (karaokeFallbackTimer) {
           clearInterval(karaokeFallbackTimer);
           karaokeFallbackTimer = null;
@@ -1332,6 +1427,16 @@
         if (karaokeRafId) {
           cancelAnimationFrame(karaokeRafId);
           karaokeRafId = null;
+        }
+        if (activeAudioSources.length) {
+          for (let i = 0; i < activeAudioSources.length; i++) {
+            try {
+              activeAudioSources[i].onended = null;
+              activeAudioSources[i].stop();
+              activeAudioSources[i].disconnect();
+            } catch (_) {}
+          }
+          activeAudioSources = [];
         }
         if (sharedAudioEl) {
           try {
@@ -1345,7 +1450,8 @@
         }
       }
 
-      function speakWithSystem(text, rate, onWordIndex, onEnd, sessionId) {
+      function speakWithSystem(text, rate, onWordIndex, onEnd, sessionId, onEngine) {
+        if (onEngine) onEngine('system');
         if (!text || !('speechSynthesis' in window)) {
           if (onEnd) onEnd();
           return;
@@ -1417,21 +1523,7 @@
         }, 40);
       }
 
-      function speak(text, rate, onWordIndex, onEnd) {
-        if (!text) {
-          if (onEnd) onEnd();
-          return;
-        }
-        ensureAudioUnlocked();
-        stopSpeak();
-        const sessionId = activeSpeakSession;
-        const spd = rate || 1.0;
-
-        if (state.voiceEngine !== 'ai' || !state.apiKey) {
-          speakWithSystem(text, spd, onWordIndex, onEnd, sessionId);
-          return;
-        }
-
+      function buildWordCumulative(text) {
         const words = text.trim().split(/\s+/).filter(Boolean);
         const weights = words.map((w) => Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length) + (/[.,!?]$/.test(w) ? 3 : 0));
         const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
@@ -1441,89 +1533,714 @@
           acc += weights[i];
           cumulative.push(acc / totalWeight);
         }
+        return { words, cumulative };
+      }
 
-        fetchGeminiFemaleVoiceUrl(text)
-          .then((blobUrl) => {
-            if (sessionId !== activeSpeakSession) return;
-            if (!blobUrl) {
-              speakWithSystem(text, spd, onWordIndex, onEnd, sessionId);
-              return;
-            }
-            if (!sharedAudioEl) {
-              sharedAudioEl = new Audio();
-              sharedAudioEl.playsInline = true;
-            }
-            sharedAudioEl.src = blobUrl;
-            sharedAudioEl.volume = 1;
-            sharedAudioEl.playbackRate = spd;
-            try { sharedAudioEl.preservesPitch = true; } catch (_) {}
-            try { sharedAudioEl.webkitPreservesPitch = true; } catch (_) {}
+      async function playPcmEntryOnAudioCtx(entry, text, sessionId, onWordIndex, onEnd, onEngine) {
+        const ctx = getAudioContext();
+        if (!ctx || !entry || !entry.samples || !entry.samples.length) return false;
+        if (ctx.state === 'suspended') {
+          try { await ctx.resume(); } catch (_) {}
+        }
+        if (sessionId !== activeSpeakSession) return true;
 
+        const audioBuf = ctx.createBuffer(1, entry.samples.length, entry.sampleRate || 24000);
+        audioBuf.copyToChannel(entry.samples, 0);
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ctx.destination);
+        activeAudioSources.push(src);
+
+        const startAt = ctx.currentTime + 0.02;
+        const duration = audioBuf.duration || 0.1;
+        const { words, cumulative } = buildWordCumulative(text);
+        let lastWordIdx = -1;
+
+        if (onEngine) onEngine('ai');
+        if (onWordIndex && words.length) onWordIndex(0);
+
+        const tickKaraoke = () => {
+          if (sessionId !== activeSpeakSession) return;
+          const elapsed = ctx.currentTime - startAt;
+          if (onWordIndex && words.length && elapsed >= 0) {
+            const progress = Math.min(0.999, Math.max(0, elapsed / duration));
+            let idx = cumulative.findIndex((c) => progress < c);
+            if (idx === -1) idx = words.length - 1;
+            if (idx !== lastWordIdx) {
+              lastWordIdx = idx;
+              onWordIndex(idx);
+            }
+          }
+          if (elapsed < duration + 0.05) {
+            karaokeRafId = requestAnimationFrame(tickKaraoke);
+          }
+        };
+
+        src.onended = () => {
+          activeAudioSources = activeAudioSources.filter((s) => s !== src);
+          if (sessionId !== activeSpeakSession) return;
+          if (karaokeRafId) {
+            cancelAnimationFrame(karaokeRafId);
+            karaokeRafId = null;
+          }
+          if (onWordIndex) onWordIndex(-1);
+          if (onEnd) onEnd();
+        };
+
+        src.start(startAt);
+        karaokeRafId = requestAnimationFrame(tickKaraoke);
+        return true;
+      }
+
+      async function streamGeminiFemaleVoice(cleaned, rate, sessionId, onWordIndex, onEnd, onEngine) {
+        const ctx = getAudioContext();
+        if (!ctx || !state.apiKey || Date.now() < ttsCooldownUntil) return false;
+        if (ctx.state === 'suspended') {
+          try { await ctx.resume(); } catch (_) {}
+        }
+
+        const paceBucket = getPaceBucket(rate);
+        const cacheKey = cleaned + '|' + paceBucket;
+        const cached = ttsPcmCache.get(cacheKey);
+        if (cached) {
+          return playPcmEntryOnAudioCtx(cached, cleaned, sessionId, onWordIndex, onEnd, onEngine);
+        }
+
+        const attempts = getTtsAttempts(cleaned, paceBucket);
+        const order = preferredTtsModelIdx >= 0 ? [preferredTtsModelIdx] : [0, 1];
+        const { words, cumulative } = buildWordCumulative(cleaned);
+        const estimatedTotalDur = Math.max(
+          0.8,
+          words.length * (paceBucket === 'slow' ? 0.56 : paceBucket === 'medium' ? 0.44 : 0.36)
+        );
+
+        let gotRateLimitOrUnsupported = false;
+
+        for (const idx of order) {
+          if (sessionId !== activeSpeakSession) return true;
+          const attempt = attempts[idx];
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          activeTtsAbortCtrl = ctrl;
+          let firstChunkTimeout = null;
+          if (ctrl) {
+            firstChunkTimeout = setTimeout(() => ctrl.abort(), 6000);
+          }
+
+          try {
+            const url =
+              'https://generativelanguage.googleapis.com/v1beta/models/' +
+              encodeURIComponent(attempt.model) +
+              ':streamGenerateContent?alt=sse&key=' +
+              encodeURIComponent(state.apiKey);
+
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(attempt.body),
+              signal: ctrl ? ctrl.signal : undefined,
+            });
+
+            if (!res.ok) {
+              if (firstChunkTimeout) clearTimeout(firstChunkTimeout);
+              if (res.status === 429 || res.status === 404 || res.status === 400) {
+                gotRateLimitOrUnsupported = true;
+              }
+              continue;
+            }
+
+            // Fallback to unary fetch if ReadableStream reader is unavailable on this WebView
+            if (!res.body || typeof res.body.getReader !== 'function') {
+              if (firstChunkTimeout) clearTimeout(firstChunkTimeout);
+              const entry = await prefetchGeminiFemaleVoice(cleaned, rate, 6000);
+              if (entry && sessionId === activeSpeakSession) {
+                return playPcmEntryOnAudioCtx(entry, cleaned, sessionId, onWordIndex, onEnd, onEngine);
+              }
+              return false;
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let sseBuffer = '';
+            let startedPlaying = false;
+            let firstChunkScheduledAt = 0;
+            let nextPlayTime = 0;
+            let scheduledDuration = 0;
+            let sampleRate = 24000;
+            let leftoverByte = null;
+            let lastSource = null;
+            let streamDone = false;
             let lastWordIdx = -1;
-            const tickKaraoke = () => {
-              if (sessionId !== activeSpeakSession || !sharedAudioEl || sharedAudioEl.paused) return;
-              if (onWordIndex && sharedAudioEl.duration && isFinite(sharedAudioEl.duration) && words.length) {
-                const progress = Math.min(0.999, Math.max(0, sharedAudioEl.currentTime / sharedAudioEl.duration));
-                let idx = cumulative.findIndex((c) => progress < c);
-                if (idx === -1) idx = words.length - 1;
-                if (idx !== lastWordIdx) {
-                  lastWordIdx = idx;
-                  onWordIndex(idx);
+            const collectedChunks = [];
+
+            const startKaraokeLoop = () => {
+              const tick = () => {
+                if (sessionId !== activeSpeakSession) return;
+                const elapsed = ctx.currentTime - firstChunkScheduledAt;
+                const totalDur = streamDone
+                  ? Math.max(0.2, scheduledDuration)
+                  : Math.max(estimatedTotalDur, scheduledDuration + 0.35);
+                if (onWordIndex && words.length && elapsed >= 0) {
+                  const progress = Math.min(0.999, Math.max(0, elapsed / totalDur));
+                  let wIdx = cumulative.findIndex((c) => progress < c);
+                  if (wIdx === -1) wIdx = words.length - 1;
+                  if (wIdx !== lastWordIdx) {
+                    lastWordIdx = wIdx;
+                    onWordIndex(wIdx);
+                  }
                 }
-              }
-              karaokeRafId = requestAnimationFrame(tickKaraoke);
+                if (!streamDone || ctx.currentTime < nextPlayTime + 0.05) {
+                  karaokeRafId = requestAnimationFrame(tick);
+                }
+              };
+              karaokeRafId = requestAnimationFrame(tick);
             };
 
-            const finishAudio = () => {
-              if (karaokeRafId) {
-                cancelAnimationFrame(karaokeRafId);
-                karaokeRafId = null;
-              }
-              if (onWordIndex) onWordIndex(-1);
-              if (onEnd) onEnd();
-            };
-
-            sharedAudioEl.onended = finishAudio;
-            sharedAudioEl.onerror = () => {
+            const scheduleAudioChunk = (b64, mimeType) => {
               if (sessionId !== activeSpeakSession) return;
-              speakWithSystem(text, spd, onWordIndex, onEnd, sessionId);
+              const mime = String(mimeType || '').toLowerCase();
+              const rateMatch = mime.match(/rate=(\d+)/);
+              if (rateMatch) sampleRate = parseInt(rateMatch[1], 10);
+
+              const raw = base64ToUint8Array(b64);
+              const stripped = stripWavHeaderIfPresent(raw, sampleRate);
+              sampleRate = stripped.sampleRate;
+
+              let pcm = stripped.pcmBytes;
+              if (leftoverByte !== null) {
+                const combined = new Uint8Array(pcm.byteLength + 1);
+                combined[0] = leftoverByte;
+                combined.set(pcm, 1);
+                pcm = combined;
+                leftoverByte = null;
+              }
+              if (pcm.byteLength % 2 === 1) {
+                leftoverByte = pcm[pcm.byteLength - 1];
+                pcm = pcm.subarray(0, pcm.byteLength - 1);
+              }
+              if (pcm.byteLength < 2) return;
+
+              const floats = pcm16BytesToFloat32(pcm);
+              if (!floats.length) return;
+              collectedChunks.push(floats);
+
+              const audioBuf = ctx.createBuffer(1, floats.length, sampleRate);
+              audioBuf.copyToChannel(floats, 0);
+              const src = ctx.createBufferSource();
+              src.buffer = audioBuf;
+              src.connect(ctx.destination);
+              activeAudioSources.push(src);
+
+              const now = ctx.currentTime;
+              if (!startedPlaying) {
+                startedPlaying = true;
+                preferredTtsModelIdx = idx;
+                if (firstChunkTimeout) {
+                  clearTimeout(firstChunkTimeout);
+                  firstChunkTimeout = null;
+                }
+                nextPlayTime = now + 0.04;
+                firstChunkScheduledAt = nextPlayTime;
+                if (onEngine) onEngine('ai');
+                if (onWordIndex && words.length) onWordIndex(0);
+                startKaraokeLoop();
+              } else if (nextPlayTime < now + 0.01) {
+                nextPlayTime = now + 0.015;
+              }
+
+              src.start(nextPlayTime);
+              nextPlayTime += audioBuf.duration;
+              scheduledDuration += audioBuf.duration;
+              lastSource = src;
+
+              src.onended = () => {
+                activeAudioSources = activeAudioSources.filter((s) => s !== src);
+                if (streamDone && src === lastSource && sessionId === activeSpeakSession) {
+                  if (karaokeRafId) {
+                    cancelAnimationFrame(karaokeRafId);
+                    karaokeRafId = null;
+                  }
+                  if (onWordIndex) onWordIndex(-1);
+                  if (onEnd) onEnd();
+                }
+              };
             };
 
-            const playPromise = sharedAudioEl.play();
-            if (playPromise && typeof playPromise.then === 'function') {
-              playPromise
-                .then(() => {
-                  if (sessionId !== activeSpeakSession) return;
-                  if (onWordIndex && words.length) onWordIndex(0);
-                  karaokeRafId = requestAnimationFrame(tickKaraoke);
-                })
-                .catch(() => {
-                  if (sessionId !== activeSpeakSession) return;
-                  speakWithSystem(text, spd, onWordIndex, onEnd, sessionId);
+            const processSseLine = (line) => {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith('data:')) return;
+              const payloadStr = trimmed.slice(5).trim();
+              if (!payloadStr || payloadStr === '[DONE]') return;
+              try {
+                const json = JSON.parse(payloadStr);
+                const parts =
+                  json &&
+                  json.candidates &&
+                  json.candidates[0] &&
+                  json.candidates[0].content &&
+                  json.candidates[0].content.parts;
+                if (!Array.isArray(parts)) return;
+                for (let p = 0; p < parts.length; p++) {
+                  const inline = parts[p] && parts[p].inlineData;
+                  if (inline && inline.data) {
+                    scheduleAudioChunk(inline.data, inline.mimeType);
+                  }
+                }
+              } catch (_) {}
+            };
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (sessionId !== activeSpeakSession) {
+                try { reader.cancel(); } catch (_) {}
+                if (firstChunkTimeout) clearTimeout(firstChunkTimeout);
+                return true;
+              }
+              if (done) break;
+              sseBuffer += decoder.decode(value, { stream: true });
+              const lines = sseBuffer.split(/\r?\n/);
+              sseBuffer = lines.pop() || '';
+              for (let i = 0; i < lines.length; i++) {
+                processSseLine(lines[i]);
+              }
+            }
+            if (sseBuffer) processSseLine(sseBuffer);
+            if (firstChunkTimeout) clearTimeout(firstChunkTimeout);
+            streamDone = true;
+
+            if (startedPlaying) {
+              if (collectedChunks.length) {
+                storePcmCache(cacheKey, {
+                  samples: mergeFloat32Chunks(collectedChunks),
+                  sampleRate,
                 });
-            } else {
-              if (onWordIndex && words.length) onWordIndex(0);
-              karaokeRafId = requestAnimationFrame(tickKaraoke);
+              }
+              // If audio already finished playing before stream closed
+              if (activeAudioSources.length === 0 && sessionId === activeSpeakSession) {
+                if (karaokeRafId) {
+                  cancelAnimationFrame(karaokeRafId);
+                  karaokeRafId = null;
+                }
+                if (onWordIndex) onWordIndex(-1);
+                if (onEnd) onEnd();
+              }
+              return true;
+            }
+          } catch (_) {
+            if (firstChunkTimeout) clearTimeout(firstChunkTimeout);
+            if (sessionId !== activeSpeakSession) return true;
+            // If we already started playing audio chunks, don't cut over to robotic voice
+            if (activeAudioSources.length > 0) return true;
+            break;
+          } finally {
+            if (activeTtsAbortCtrl === ctrl) activeTtsAbortCtrl = null;
+          }
+        }
+
+        if (gotRateLimitOrUnsupported && preferredTtsModelIdx === -1) {
+          ttsCooldownUntil = Date.now() + 30000;
+        }
+        return false;
+      }
+
+      function speak(text, rate, onWordIndex, onEnd, onEngine) {
+        const cleaned = String(text || '').trim().slice(0, 500);
+        if (!cleaned) {
+          if (onEnd) onEnd();
+          return;
+        }
+        ensureAudioUnlocked();
+        stopSpeak();
+        const sessionId = activeSpeakSession;
+        const spd = rate || 1.0;
+
+        if (state.voiceEngine !== 'ai' || !state.apiKey) {
+          speakWithSystem(cleaned, spd, onWordIndex, onEnd, sessionId, onEngine);
+          return;
+        }
+
+        streamGeminiFemaleVoice(cleaned, spd, sessionId, onWordIndex, onEnd, onEngine)
+          .then((ok) => {
+            if (sessionId !== activeSpeakSession) return;
+            if (!ok) {
+              speakWithSystem(cleaned, spd, onWordIndex, onEnd, sessionId, onEngine);
             }
           })
           .catch(() => {
             if (sessionId !== activeSpeakSession) return;
-            speakWithSystem(text, spd, onWordIndex, onEnd, sessionId);
+            speakWithSystem(cleaned, spd, onWordIndex, onEnd, sessionId, onEngine);
           });
       }
 
-      function listenEnglish(onInterim, onFinal, onErr, onEnd) {
-        const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!Rec) {
-          onErr('此瀏覽器目前不支援語音辨識（建議使用 iPad Safari 或 Chrome），請直接打字輸入喔！');
-          if (onEnd) onEnd();
-          return null;
+      /* ===================== UNIVERSAL MOBILE + DESKTOP SPEECH INPUT ===================== */
+      let forceRecorderFallback = false;
+
+      function isMobilePhoneDevice() {
+        const ua = navigator.userAgent || '';
+        return /iPhone|iPod|Android.*Mobile|Windows Phone|Mobile Safari/i.test(ua);
+      }
+
+      function supportsMediaRecorderMic() {
+        return Boolean(
+          navigator.mediaDevices &&
+          typeof navigator.mediaDevices.getUserMedia === 'function' &&
+          typeof MediaRecorder !== 'undefined'
+        );
+      }
+
+      function pickRecorderMimeType() {
+        if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+          return '';
         }
+        const candidates = [
+          'audio/mp4',
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus',
+          'audio/aac',
+        ];
+        for (let i = 0; i < candidates.length; i++) {
+          try {
+            if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+          } catch (_) {}
+        }
+        return '';
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = String(reader.result || '');
+            const idx = result.indexOf(',');
+            resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error('音訊讀取失敗'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function callGeminiTranscribe(base64Audio, rawMimeType) {
+        if (!state.apiKey) {
+          throw new Error('請先點右上角「設定 API Key」，手機語音辨識才能運作喔！');
+        }
+        const cleanMime = String(rawMimeType || '')
+          .split(';')[0]
+          .trim() || (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'audio/mp4' : 'audio/webm');
+
+        const candidates = Array.from(
+          new Set([state.model, 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean))
+        );
+
+        let lastErr = '無法辨識語音，請再試一次。';
+        for (let i = 0; i < candidates.length; i++) {
+          const modelName = candidates[i];
+          const url =
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(modelName) +
+            ':generateContent?key=' +
+            encodeURIComponent(state.apiKey);
+          const body = {
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: 'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, labels, timestamps, or explanations. If the audio is silent or unintelligible, reply with an empty string.',
+                  },
+                  {
+                    inlineData: {
+                      mimeType: cleanMime,
+                      data: base64Audio,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0,
+              maxOutputTokens: 160,
+            },
+          };
+
+          try {
+            const res = await fetchWithTimeout(
+              url,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              },
+              15000
+            );
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              lastErr = (data && data.error && data.error.message) || ('辨識連線失敗（' + res.status + '）');
+              continue;
+            }
+            const parts =
+              data &&
+              data.candidates &&
+              data.candidates[0] &&
+              data.candidates[0].content &&
+              data.candidates[0].content.parts;
+            const text = Array.isArray(parts)
+              ? parts.map((p) => p.text || '').join(' ').trim()
+              : '';
+            return text.replace(/^["'「『]+|["'」』]+$/g, '').trim();
+          } catch (err) {
+            lastErr = (err && err.message) || '網路連線逾時';
+          }
+        }
+        throw new Error(lastErr);
+      }
+
+      function listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd) {
         stopSpeak();
         if (activeRec) {
           try { activeRec.abort(); } catch (_) {}
           activeRec = null;
         }
+        if (!supportsMediaRecorderMic()) {
+          onErr('此瀏覽器不支援麥克風錄音（請改用 Safari 或 Chrome 開啟網址），也可以直接打字輸入喔！');
+          if (onEnd) onEnd();
+          return null;
+        }
+        if (!state.apiKey) {
+          onErr('請先到右上角「⚙️ 設定」貼上你的 Gemini API Key，手機才能使用 AI 語音收音喔！');
+          if (onEnd) onEnd();
+          return null;
+        }
+
+        let mediaStream = null;
+        let recorder = null;
+        let audioChunks = [];
+        let aborted = false;
+        let stopped = false;
+        let finalized = false;
+        let maxTimer = null;
+        let silenceRaf = null;
+        let monitorCtx = null;
+        let recordedMime = '';
+
+        const cleanupMedia = () => {
+          if (maxTimer) {
+            clearTimeout(maxTimer);
+            maxTimer = null;
+          }
+          if (silenceRaf) {
+            cancelAnimationFrame(silenceRaf);
+            silenceRaf = null;
+          }
+          if (monitorCtx) {
+            try { monitorCtx.close(); } catch (_) {}
+            monitorCtx = null;
+          }
+          if (mediaStream) {
+            try {
+              mediaStream.getTracks().forEach((t) => t.stop());
+            } catch (_) {}
+            mediaStream = null;
+          }
+        };
+
+        const finishAll = () => {
+          if (finalized) return;
+          finalized = true;
+          cleanupMedia();
+          if (activeRec === controller) activeRec = null;
+          if (onEnd) onEnd();
+        };
+
+        const controller = {
+          stop() {
+            if (stopped) return;
+            stopped = true;
+            if (recorder && recorder.state === 'recording') {
+              try { recorder.stop(); } catch (_) { finishAll(); }
+            } else {
+              finishAll();
+            }
+          },
+          abort() {
+            aborted = true;
+            stopped = true;
+            if (recorder && recorder.state === 'recording') {
+              try { recorder.stop(); } catch (_) {}
+            }
+            finishAll();
+          },
+        };
+
+        activeRec = controller;
+        if (onInterim) onInterim('🎙️ 正在開啟手機麥克風...');
+
+        const constraints = {
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        };
+
+        navigator.mediaDevices
+          .getUserMedia(constraints)
+          .catch(() => navigator.mediaDevices.getUserMedia({ audio: true }))
+          .then((stream) => {
+            if (aborted || stopped) {
+              stream.getTracks().forEach((t) => t.stop());
+              finishAll();
+              return;
+            }
+            mediaStream = stream;
+            const preferredMime = pickRecorderMimeType();
+            try {
+              recorder = preferredMime
+                ? new MediaRecorder(stream, { mimeType: preferredMime })
+                : new MediaRecorder(stream);
+            } catch (_) {
+              recorder = new MediaRecorder(stream);
+            }
+            recordedMime = recorder.mimeType || preferredMime || 'audio/mp4';
+            audioChunks = [];
+
+            recorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) {
+                audioChunks.push(ev.data);
+              }
+            };
+
+            recorder.onerror = () => {
+              if (!aborted) onErr('手機錄音發生中斷，再點一次麥克風試試看！');
+              finishAll();
+            };
+
+            recorder.onstop = async () => {
+              cleanupMedia();
+              if (aborted) {
+                finishAll();
+                return;
+              }
+              const blob = new Blob(audioChunks, { type: recordedMime });
+              if (!blob || blob.size < 500) {
+                onErr('剛剛沒有收到聲音，靠近手機麥克風再說一次喔！');
+                finishAll();
+                return;
+              }
+              if (onInterim) onInterim('✨ 正在辨識你剛剛說的英文...');
+              try {
+                const b64 = await blobToBase64(blob);
+                const text = await callGeminiTranscribe(b64, recordedMime);
+                if (aborted) {
+                  finishAll();
+                  return;
+                }
+                if (text) {
+                  ensureAudioUnlocked();
+                  onFinal(text);
+                } else {
+                  onErr('沒有聽清楚英文內容，靠近麥克風再試一次吧！');
+                }
+              } catch (err) {
+                if (!aborted) {
+                  onErr((err && err.message) || '語音辨識失敗，請稍後再試或改用打字！');
+                }
+              } finally {
+                finishAll();
+              }
+            };
+
+            recorder.start(250);
+            if (onInterim) onInterim('🎙️ 正在聽你說英文⋯（說完停頓 1.5 秒自動送出，或再點一下停止）');
+
+            // Auto-stop after 1.5s of silence once speech is detected (hands-free on phones!)
+            try {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) {
+                monitorCtx = new Ctx();
+                const srcNode = monitorCtx.createMediaStreamSource(stream);
+                const analyser = monitorCtx.createAnalyser();
+                analyser.fftSize = 512;
+                srcNode.connect(analyser);
+                const samples = new Uint8Array(analyser.fftSize);
+                let speechHeardAt = 0;
+                let lastLoudAt = Date.now();
+                const startedAt = Date.now();
+
+                const watchSilence = () => {
+                  if (stopped || aborted || !recorder || recorder.state !== 'recording') return;
+                  analyser.getByteTimeDomainData(samples);
+                  let sumSq = 0;
+                  for (let i = 0; i < samples.length; i++) {
+                    const norm = (samples[i] - 128) / 128;
+                    sumSq += norm * norm;
+                  }
+                  const rms = Math.sqrt(sumSq / samples.length);
+                  const now = Date.now();
+                  if (rms > 0.024) {
+                    if (!speechHeardAt) speechHeardAt = now;
+                    lastLoudAt = now;
+                  }
+                  if (speechHeardAt && now - speechHeardAt > 450 && now - lastLoudAt > 1500) {
+                    controller.stop();
+                    return;
+                  }
+                  if (now - startedAt < 12000) {
+                    silenceRaf = requestAnimationFrame(watchSilence);
+                  }
+                };
+                silenceRaf = requestAnimationFrame(watchSilence);
+              }
+            } catch (_) {}
+
+            maxTimer = setTimeout(() => {
+              if (!stopped) controller.stop();
+            }, 12000);
+          })
+          .catch((err) => {
+            const name = err && err.name;
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+              onErr('尚未開啟麥克風權限，請到手機瀏覽器網站設定允許使用麥克風喔！');
+            } else if (name === 'NotFoundError') {
+              onErr('找不到手機麥克風裝置，你可以先直接用打字練習。');
+            } else {
+              onErr('無法啟動手機麥克風（請確認使用 HTTPS 網址並允許麥克風權限），或先改用打字！');
+            }
+            finishAll();
+          });
+
+        return controller;
+      }
+
+      function listenEnglish(onInterim, onFinal, onErr, onEnd) {
+        const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const canRecordFallback = supportsMediaRecorderMic() && Boolean(state.apiKey);
+
+        // Option A: Always prefer FREE built-in device speech recognition first (iPhone Safari, Android Chrome, iPad, Desktop).
+        // Only fall back to MediaRecorder + Gemini transcription when the browser has no SpeechRecognition (e.g., iPhone Chrome)
+        // or if built-in recognition errors/fails immediately.
+        if (!Rec || forceRecorderFallback) {
+          if (canRecordFallback) {
+            return listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+          }
+          if (!Rec) {
+            onErr('此瀏覽器目前不支援內建語音辨識（iPhone 請改用 Safari，或設定 API Key 開啟備援收音），也可以直接打字輸入喔！');
+            if (onEnd) onEnd();
+            return null;
+          }
+        }
+
+        stopSpeak();
+        if (activeRec) {
+          try { activeRec.abort(); } catch (_) {}
+          activeRec = null;
+        }
+
+        // Release iOS AudioContext playback session so iPhone Safari switches cleanly to microphone capture
+        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+          try { sharedAudioCtx.suspend().catch(() => {}); } catch (_) {}
+        }
+
         const rec = new Rec();
         rec.lang = 'en-US';
         rec.continuous = false;
@@ -1534,13 +2251,40 @@
         let latestInterim = '';
         let reported = false;
         let hadErr = false;
+        let switchedToRecorder = false;
+        let cancelledBeforeStart = false;
+        let startDelayTimer = null;
         let silenceStopTimer = null;
+        let startedAt = Date.now();
 
-        const clearSilenceTimer = () => {
+        const clearTimers = () => {
+          if (startDelayTimer) {
+            clearTimeout(startDelayTimer);
+            startDelayTimer = null;
+          }
           if (silenceStopTimer) {
             clearTimeout(silenceStopTimer);
             silenceStopTimer = null;
           }
+        };
+
+        const wrapper = {
+          stop() {
+            if (startDelayTimer) {
+              clearTimers();
+              cancelledBeforeStart = true;
+              if (activeRec === wrapper) activeRec = null;
+              if (onEnd) onEnd();
+              return;
+            }
+            try { rec.stop(); } catch (_) {}
+          },
+          abort() {
+            clearTimers();
+            cancelledBeforeStart = true;
+            if (activeRec === wrapper) activeRec = null;
+            try { rec.abort(); } catch (_) {}
+          },
         };
 
         rec.onresult = function (ev) {
@@ -1554,10 +2298,9 @@
           const joined = (finalText + latestInterim).trim();
           if (joined) {
             if (onInterim) onInterim(joined);
-            // Snappy silence auto-stop: submit 1.15s after user stops talking instead of waiting 2.5s+ on Safari
-            clearSilenceTimer();
+            if (silenceStopTimer) clearTimeout(silenceStopTimer);
             silenceStopTimer = setTimeout(() => {
-              if (activeRec === rec) {
+              if (activeRec === wrapper) {
                 try { rec.stop(); } catch (_) {}
               }
             }, 1150);
@@ -1565,10 +2308,22 @@
         };
 
         rec.onerror = function (ev) {
-          clearSilenceTimer();
+          clearTimers();
           hadErr = true;
+          const recoverableByRecorder =
+            ev.error === 'service-not-allowed' ||
+            ev.error === 'language-not-supported' ||
+            ev.error === 'audio-capture' ||
+            ev.error === 'network';
+          if (recoverableByRecorder && canRecordFallback && !switchedToRecorder) {
+            switchedToRecorder = true;
+            forceRecorderFallback = true;
+            activeRec = null;
+            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+            return;
+          }
           if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-            onErr('尚未開啟麥克風權限，請到 Safari 網站設定允許使用麥克風。');
+            onErr('尚未開啟麥克風權限，請到瀏覽器網站設定允許使用麥克風（iPhone 也請確認已開啟「聽寫」）。');
           } else if (ev.error === 'no-speech') {
             onErr('剛剛沒有聽到聲音，靠近麥克風再試一次喔！');
           } else if (ev.error !== 'aborted') {
@@ -1577,9 +2332,18 @@
         };
 
         rec.onend = function () {
-          clearSilenceTimer();
-          activeRec = null;
+          clearTimers();
+          if (switchedToRecorder || cancelledBeforeStart) return;
+          if (activeRec === wrapper) activeRec = null;
+          ensureAudioUnlocked();
           const out = (finalText || latestInterim).trim();
+          const elapsedMs = Date.now() - startedAt;
+          // iOS PWA / Safari silent immediate-end bug -> automatically rescue with MediaRecorder
+          if (!out && !hadErr && elapsedMs < 450 && canRecordFallback) {
+            forceRecorderFallback = true;
+            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+            return;
+          }
           if (out && !reported) {
             reported = true;
             onFinal(out);
@@ -1589,15 +2353,31 @@
           if (onEnd) onEnd();
         };
 
-        try {
-          activeRec = rec;
-          rec.start();
-          return rec;
-        } catch (_) {
-          onErr('無法啟動麥克風，請稍後再試或改用打字。');
-          if (onEnd) onEnd();
-          return null;
+        const launchRec = () => {
+          startDelayTimer = null;
+          if (cancelledBeforeStart) return;
+          startedAt = Date.now();
+          try {
+            rec.start();
+          } catch (_) {
+            if (activeRec === wrapper) activeRec = null;
+            if (canRecordFallback) {
+              forceRecorderFallback = true;
+              listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+              return;
+            }
+            onErr('無法啟動麥克風，請稍後再試或改用打字。');
+            if (onEnd) onEnd();
+          }
+        };
+
+        activeRec = wrapper;
+        if (isIos) {
+          startDelayTimer = setTimeout(launchRec, 160);
+        } else {
+          launchRec();
         }
+        return wrapper;
       }
 
       function normalizeWord(w) {
@@ -1734,10 +2514,16 @@
 
           const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(state.apiKey);
 
+          const supportsThinkingBudget = /^gemini-2\.5/i.test(modelName);
           const buildGenConfig = (allowThinkingZero) => {
             const cfg = { responseMimeType: 'application/json' };
             if (options.maxOutputTokens) cfg.maxOutputTokens = options.maxOutputTokens;
-            if (allowThinkingZero && options.fast && !modelsWithoutThinkingConfig.has(modelName)) {
+            if (
+              allowThinkingZero &&
+              options.fast &&
+              supportsThinkingBudget &&
+              !modelsWithoutThinkingConfig.has(modelName)
+            ) {
               cfg.thinkingConfig = { thinkingBudget: 0 };
             }
             return cfg;
@@ -1771,16 +2557,13 @@
 
           let data = await res.json().catch(() => ({}));
 
-          // If a model rejects thinkingConfig, remember it and retry cleanly once without thinkingConfig
+          // On any HTTP 400 when fast/thinkingConfig was enabled, unconditionally retry once with minimal clean config
           if (!res.ok && res.status === 400 && options.fast && !modelsWithoutThinkingConfig.has(modelName)) {
-            const errMsg = (data && data.error && data.error.message) || '';
-            if (/thinking|budget|unknown name/i.test(errMsg)) {
-              modelsWithoutThinkingConfig.add(modelName);
-              try {
-                res = await sendRequest(false);
-                data = await res.json().catch(() => ({}));
-              } catch (_) {}
-            }
+            modelsWithoutThinkingConfig.add(modelName);
+            try {
+              res = await sendRequest(false);
+              data = await res.json().catch(() => ({}));
+            } catch (_) {}
           }
 
           if (!res.ok) {
@@ -1936,15 +2719,26 @@
 
       function syncTheaterVoiceToggleUI() {
         const btn = document.getElementById('theaterVoiceToggleBtn');
-        if (!btn) return;
-        if (state.voiceEngine === 'ai') {
-          btn.textContent = '🎙️ AI 女聲';
-          btn.style.background = 'rgba(52,211,153,0.18)';
-          btn.style.color = '#6ee7b7';
-        } else {
-          btn.textContent = '⚡ 極速秒播';
-          btn.style.background = 'rgba(255,255,255,0.16)';
-          btn.style.color = '#fde68a';
+        if (btn) {
+          if (state.voiceEngine === 'ai') {
+            btn.textContent = '🎙️ AI 女聲';
+            btn.style.background = 'rgba(52,211,153,0.18)';
+            btn.style.color = '#6ee7b7';
+          } else {
+            btn.textContent = '📱 內建語音';
+            btn.style.background = 'rgba(255,255,255,0.16)';
+            btn.style.color = '#fde68a';
+          }
+        }
+        const topBtn = document.getElementById('globalVoiceToggleBtn');
+        if (topBtn) {
+          if (state.voiceEngine === 'ai') {
+            topBtn.textContent = '🎙️ AI女聲';
+            topBtn.className = 'btn-mint-soft';
+          } else {
+            topBtn.textContent = '📱 內建語音';
+            topBtn.className = 'btn-soft';
+          }
         }
       }
 
@@ -2007,20 +2801,29 @@
       function playTheaterVoice() {
         const ai = getLatestAI();
         if (!ai || !ai.text) return;
-        const needsFetch = state.voiceEngine === 'ai' && state.apiKey && !ttsBlobCache.has(ai.text.trim().slice(0, 500)) && Date.now() >= ttsCooldownUntil;
+        const cacheKey = getTtsCacheKey(ai.text, state.theaterSpeed);
+        const needsFetch = state.voiceEngine === 'ai' && state.apiKey && !ttsPcmCache.has(cacheKey) && Date.now() >= ttsCooldownUntil;
         if (needsFetch) {
-          setTheaterStatusHint('🔊 正在載入溫柔女聲（若超過 2.8 秒會自動改極速語音）...');
+          setTheaterStatusHint('🎙️ 正在串流真人女聲...');
         }
         speak(
           ai.text,
           state.theaterSpeed,
           (idx) => {
-            if (idx === 0) setTheaterStatusHint('');
             updateTheaterKaraoke(idx);
           },
           () => {
             setTheaterStatusHint('');
             updateTheaterKaraoke(-1);
+          },
+          (engineUsed) => {
+            if (engineUsed === 'ai') {
+              setTheaterStatusHint('🎙️ 真人 AI 串流女聲');
+            } else if (state.voiceEngine === 'ai') {
+              setTheaterStatusHint('⚠️ 暫用系統備援語音（確認金鑰已啟用付費額度即可切回真人女聲）');
+            } else {
+              setTheaterStatusHint('⚡ 極速系統語音');
+            }
           }
         );
       }
@@ -2078,7 +2881,7 @@
             playTheaterVoice();
           } else if (state.voiceEngine === 'ai' && state.apiKey) {
             // Prefetch AI female voice in background for chat mode so tapping play is instant
-            fetchGeminiFemaleVoiceUrl(aiMsg.text, 3500).catch(() => {});
+            prefetchGeminiFemaleVoice(aiMsg.text, 1.0, 5000).catch(() => {});
           }
         } catch (err) {
           state.loadingChat = false;
@@ -2149,24 +2952,116 @@
         }
       }
 
-      /* ===================== ARTICLE BREAKDOWN ===================== */
+      /* ===================== ARTICLE BREAKDOWN + SMART WORD LOOKUP ===================== */
       let lastArticleVocab = [];
+
+      function classifyArticleInput(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return 'article';
+        if (/[\r\n]/.test(s)) return 'article';
+        const hasChinese = /[\u4e00-\u9fff]/.test(s);
+        if (hasChinese) {
+          if (/[。！？!?.，,;；]/.test(s)) return 'article';
+          return s.length <= 12 ? 'word' : 'article';
+        }
+        if (/[.!?;:]/.test(s)) return 'article';
+        const words = s.split(/\s+/).filter(Boolean);
+        return words.length >= 1 && words.length <= 4 && s.length <= 42 ? 'word' : 'article';
+      }
+
+      function syncArticleButtonLabel() {
+        const btn = document.getElementById('articleAnalyzeBtn');
+        const inp = document.getElementById('articleInput');
+        if (!btn || !inp || btn.disabled) return;
+        const val = inp.value.trim();
+        btn.textContent = val && classifyArticleInput(val) === 'word' ? '🔍 翻譯這個單字' : '幫我拆解翻譯';
+      }
+
       async function runArticleBreakdown() {
         const text = document.getElementById('articleInput').value.trim();
         const errBox = document.getElementById('articleErrorBox');
         const area = document.getElementById('articleResultArea');
         errBox.classList.add('hidden');
         if (!text) {
-          errBox.textContent = '請先貼上一小段英文文章喔！';
+          errBox.textContent = '請先貼上英文文章，或輸入想查的英文／中文單字喔！';
           errBox.classList.remove('hidden');
           return;
         }
+
+        const mode = classifyArticleInput(text);
         const btn = document.getElementById('articleAnalyzeBtn');
         btn.disabled = true;
-        btn.textContent = '正在逐句拆解翻譯...';
+        btn.textContent = mode === 'word' ? '正在查詢翻譯...' : '正在逐句拆解翻譯...';
+
+        if (mode === 'word') {
+          const isZhToEn = /[\u4e00-\u9fff]/.test(text);
+          const sysPrompt =
+            '你是台灣高一學生的極速雙向單字翻譯助手。' +
+            DIFF_PROMPTS[state.difficulty] + '\n' +
+            (isZhToEn
+              ? '使用者輸入中文詞彙，請回傳 1~3 個台灣高一生最常用、最自然的英文單字或短片語。'
+              : '使用者輸入英文單字或片語，請回傳 1 筆精準的台灣繁體中文意思（可列 1~2 個常見義項用頓號隔開）。') + '\n' +
+            '一律回傳純 JSON：{"direction":"' + (isZhToEn ? 'zh-to-en' : 'en-to-zh') + '","entries":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}，保持精簡快速。';
+
+          try {
+            const r = await callGeminiJSON(
+              sysPrompt,
+              isZhToEn ? '請將中文翻成自然英文單字或片語：「' + text + '」' : '請翻譯這個英文單字或片語：「' + text + '」',
+              null,
+              { fast: true, maxOutputTokens: 320, timeoutMs: 12000 }
+            );
+            const entries = Array.isArray(r.entries) ? r.entries : [];
+            if (!entries.length) {
+              throw new Error('查不到這個字的翻譯，換個拼法或詞彙再試試看喔！');
+            }
+            const savedSet = new Set(state.vocab.map((v) => v.word.toLowerCase()));
+            const headerLabel = (r.direction === 'zh-to-en' || isZhToEn)
+              ? '中翻英結果 ·「' + escapeHtml(text) + '」常見說法'
+              : '單字翻譯結果 ·「' + escapeHtml(text) + '」';
+
+            const cardsHtml = entries.map((entry) => {
+              const isSaved = savedSet.has(String(entry.word || '').trim().toLowerCase());
+              return (
+                '<div class="card">' +
+                  '<div class="between" style="align-items:center;gap:14px;">' +
+                    '<div style="flex:1;min-width:200px;">' +
+                      '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;">' +
+                        '<strong style="font-size:24px;color:var(--navy);">' + escapeHtml(entry.word) + '</strong>' +
+                        (entry.kkOrPhonetic ? '<span class="mono small">' + escapeHtml(entry.kkOrPhonetic) + '</span>' : '') +
+                        (entry.pos ? '<span class="small">' + escapeHtml(entry.pos) + '</span>' : '') +
+                      '</div>' +
+                      '<div style="font-size:18px;font-weight:700;color:#284060;margin-top:6px;">' + escapeHtml(entry.meaning) + '</div>' +
+                    '</div>' +
+                    '<div class="row">' +
+                      '<button class="btn-navy speak-btn" data-rate="1.0" data-say="' + escapeHtml(entry.word) + '" style="min-height:44px;">🔊 朗讀</button>' +
+                      '<button class="btn-mint-soft speak-btn" data-rate="0.75" data-say="' + escapeHtml(entry.word) + '" style="min-height:44px;">🐢 0.75x 慢速</button>' +
+                      '<button class="' + (isSaved ? 'btn-mint-soft' : 'btn-outline') + ' save-one-vocab" data-vjson="' + escapeHtml(JSON.stringify(entry)) + '" ' + (isSaved ? 'disabled' : '') + ' style="min-height:44px;">' +
+                        (isSaved ? '✓ 已收進單字庫' : '＋ 存入單字庫') +
+                      '</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+            area.classList.remove('hidden');
+            area.innerHTML = '<div class="small" style="font-weight:700;">' + headerLabel + '</div>' + cardsHtml;
+            if (state.voiceEngine === 'ai' && state.apiKey && entries[0] && entries[0].word) {
+              prefetchGeminiFemaleVoice(entries[0].word, 1.0, 3500).catch(() => {});
+            }
+          } catch (err) {
+            errBox.textContent = err.message || '單字查詢失敗，請稍後再試。';
+            errBox.classList.remove('hidden');
+          } finally {
+            btn.disabled = false;
+            syncArticleButtonLabel();
+          }
+          return;
+        }
 
         const sysPrompt =
-          '你是台灣高一學生的英文文章拆解私教。將文章切分成逐句中英對照卡片，並整理4~6個必背核心單字。' +
+          '你是台灣高一學生的英文文章拆解私教。將文章切分成逐句中英對照卡片，並整理4~6個必背核心單字。\n' +
+          '【嚴禁腦補鐵律】只能逐句拆解使用者實際貼上的原文句子，絕對禁止自行編造、延伸、續寫或幻想原文沒有寫的句子！如果原文很短，就只拆解原文實際有的內容。\n' +
           '一律回傳純 JSON：{"summaryZh":"1句繁體中文大意","sentences":[{"en":"","zh":"","note":"可選1句白話重點"}],"vocabList":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}';
 
         try {
@@ -2205,7 +3100,7 @@
           errBox.classList.remove('hidden');
         } finally {
           btn.disabled = false;
-          btn.textContent = '幫我拆解翻譯';
+          syncArticleButtonLabel();
         }
       }
 
@@ -2675,13 +3570,23 @@
       });
 
       document.getElementById('articleAnalyzeBtn').addEventListener('click', runArticleBreakdown);
+      document.getElementById('articleInput').addEventListener('input', syncArticleButtonLabel);
+      document.getElementById('articleInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && classifyArticleInput(e.target.value) === 'word') {
+          e.preventDefault();
+          runArticleBreakdown();
+        }
+      });
       document.getElementById('articleClearBtn').addEventListener('click', () => {
         document.getElementById('articleInput').value = '';
         document.getElementById('articleResultArea').classList.add('hidden');
+        document.getElementById('articleErrorBox').classList.add('hidden');
+        syncArticleButtonLabel();
       });
       document.querySelectorAll('.article-sample').forEach((b) => {
         b.addEventListener('click', () => {
           document.getElementById('articleInput').value = b.getAttribute('data-sample');
+          syncArticleButtonLabel();
           runArticleBreakdown();
         });
       });
@@ -2863,12 +3768,12 @@
             (t) => { box.innerHTML = '<div class="follow-box">聽到的內容：「' + escapeHtml(t) + '」</div>'; },
             (spoken) => {
               const cmp = compareSpeech(target, spoken);
-              const wordsHtml = cmp.words.map((w) => '<span class="' + (w.matched ? 'word-ok' : 'word-miss') + '">' + escapeHtml(w.text) + '</span>').join('');
+              const wordsHtml = cmp.words.map((w) => '<span class="' + (w.matched ? 'word-ok' : 'word-miss') + '">' + escapeHtml(w.text) + '</span>').join(' ');
               box.innerHTML =
                 '<div class="follow-box">' +
                   '<div style="font-weight:800;">' + escapeHtml(cmp.title) + '</div>' +
                   '<div class="small" style="margin-top:4px;">' + escapeHtml(cmp.detail) + '</div>' +
-                  '<div style="margin-top:8px;font-size:16px;">' + wordsHtml + '</div>' +
+                  '<div class="follow-words-wrap">' + wordsHtml + '</div>' +
                 '</div>';
             },
             (err) => { box.innerHTML = '<div class="alert-warn" style="margin-top:8px;">' + escapeHtml(err) + '</div>'; }
@@ -2950,7 +3855,21 @@
           statusEl.textContent = '偵測失敗：' + (err.message || '請檢查網路或金鑰');
         }
       });
+      // Topbar Global Voice Toggle (AI Female Voice <-> Built-in Offline Voice)
+      document.getElementById('globalVoiceToggleBtn').addEventListener('click', () => {
+        state.voiceEngine = state.voiceEngine === 'ai' ? 'system' : 'ai';
+        localStorage.setItem(LS_VOICE_ENGINE, state.voiceEngine);
+        if (state.voiceEngine === 'ai') ttsCooldownUntil = 0;
+        syncTheaterVoiceToggleUI();
+        showToast(
+          state.voiceEngine === 'ai'
+            ? '朗讀已切換：🎙️ 真人 AI 女聲'
+            : '朗讀已切換：📱 手機內建語音（弱網零延遲）'
+        );
+      });
+
       document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        const prevKey = state.apiKey;
         state.apiKey = document.getElementById('apiKeyInput').value.trim();
         state.model = document.getElementById('modelSelect').value;
         state.voiceEngine = document.getElementById('voiceEngineSelect').value;
@@ -2959,6 +3878,12 @@
         localStorage.setItem(LS_MODEL, state.model);
         localStorage.setItem(LS_VOICE_ENGINE, state.voiceEngine);
         localStorage.setItem(LS_AUTO, String(state.autoCollect));
+        ttsCooldownUntil = 0;
+        preferredTtsModelIdx = -1;
+        if (prevKey !== state.apiKey) {
+          ttsPcmCache.clear();
+        }
+        syncTheaterVoiceToggleUI();
         syncApiBanner();
         closeSettingsModal();
         showToast('設定已儲存！（模型：' + state.model + '）');
@@ -2973,6 +3898,7 @@
 
       /* ===================== INIT ===================== */
       syncDifficultyUI();
+      syncTheaterVoiceToggleUI();
       syncApiBanner();
       updateVocabBadges();
       renderChatFeed();

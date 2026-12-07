@@ -11,6 +11,7 @@ const __dirname = path.dirname(__filename);
 const PORT = 3000;
 const MODEL_NAME = 'gemini-4-hydrogen';
 const TTS_MODEL_NAME = 'gemini-3.8-flash-lite-tts';
+const TRANSCRIBE_MODEL_NAME = 'gemini-3.5-transcribe';
 
 // Module-scope shared clients (ttsAi uses v1beta required for speechMetadata & speechConfig)
 let sharedAi: GoogleGenAI | null = null;
@@ -271,10 +272,20 @@ async function startServer() {
     res.send(mobileconfig);
   });
 
-  // 0. Warm & Clear Female AI Voice TTS (Gemini 3.8 Flash Lite TTS)
+  const buildTtsStyle = (pace?: string): string => {
+    if (pace === 'slow') {
+      return 'Warm, gentle, clear young female American English tutor speaking slowly and clearly for a beginner student, enunciating every word smoothly with natural friendly intonation, never robotic.';
+    }
+    if (pace === 'medium') {
+      return 'Warm, gentle, clear young female American English tutor speaking at a relaxed, slightly slower-than-normal conversational pace like a friendly older sister. Clear articulation, soft smile in her voice, never robotic.';
+    }
+    return 'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.';
+  };
+
+  // 0. Warm & Clear Female AI Voice TTS (Gemini 3.8 Flash Lite TTS - Unary WAV)
   app.post('/api/tutor/tts', async (req, res) => {
     try {
-      const { text = '' } = req.body as { text?: string };
+      const { text = '', pace = 'normal' } = req.body as { text?: string; pace?: string };
       const cleaned = text.trim().slice(0, 600);
       if (!cleaned) {
         res.status(400).json({ error: '沒有要朗讀的英文內容。' });
@@ -291,8 +302,7 @@ async function startServer() {
               {
                 text: cleaned,
                 speechMetadata: {
-                  style:
-                    'Warm, gentle, clear young female American English tutor speaking naturally like a friendly older sister. Clear articulation, soft encouraging smile in her voice, never robotic.',
+                  style: buildTtsStyle(pace),
                 },
               },
             ],
@@ -320,6 +330,150 @@ async function startServer() {
       res.setHeader('Content-Type', 'audio/wav');
       res.setHeader('Cache-Control', 'private, max-age=3600');
       res.send(wavBuffer);
+    } catch (err) {
+      const formatted = formatApiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 0b. True Streaming Warm Female AI Voice TTS (Raw 24kHz 16-bit LE Mono PCM)
+  app.post('/api/tutor/tts-stream', async (req, res) => {
+    let clientClosed = false;
+    req.on('close', () => {
+      clientClosed = true;
+    });
+
+    try {
+      const { text = '', pace = 'normal' } = req.body as { text?: string; pace?: string };
+      const cleaned = text.trim().slice(0, 600);
+      if (!cleaned) {
+        res.status(400).json({ error: '沒有要朗讀的英文內容。' });
+        return;
+      }
+
+      const ttsAi = getTtsAiClient();
+      const stream = await ttsAi.models.generateContentStream({
+        model: TTS_MODEL_NAME,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: cleaned,
+                speechMetadata: {
+                  style: buildTtsStyle(pace),
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Kore' },
+            },
+          },
+        },
+      });
+
+      let headersSent = false;
+      for await (const chunk of stream) {
+        if (clientClosed) break;
+        const parts = chunk.candidates?.[0]?.content?.parts;
+        if (!Array.isArray(parts)) continue;
+        for (const part of parts) {
+          const b64 = part?.inlineData?.data;
+          if (!b64) continue;
+          let buf = Buffer.from(b64, 'base64');
+          // Defensively strip 44-byte RIFF WAV header if a model chunk includes one
+          if (
+            buf.length >= 44 &&
+            buf[0] === 0x52 &&
+            buf[1] === 0x49 &&
+            buf[2] === 0x46 &&
+            buf[3] === 0x46
+          ) {
+            buf = buf.subarray(44);
+          }
+          if (buf.length === 0) continue;
+          if (!headersSent) {
+            res.setHeader('Content-Type', 'audio/pcm; rate=24000');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            headersSent = true;
+          }
+          res.write(buf);
+        }
+      }
+
+      if (!headersSent && !clientClosed) {
+        res.status(502).json({ error: '串流語音沒有回傳音訊，請稍後再試。' });
+        return;
+      }
+      if (!clientClosed) {
+        res.end();
+      }
+    } catch (err) {
+      if (!res.headersSent) {
+        const formatted = formatApiError(err);
+        res.status(formatted.status).json({ error: formatted.message });
+      } else if (!clientClosed) {
+        res.end();
+      }
+    }
+  });
+
+  // 0c. Universal Mobile Microphone Audio Transcription (iPhone Safari/Chrome & Android)
+  app.post('/api/tutor/transcribe', async (req, res) => {
+    try {
+      const { audioBase64 = '', mimeType = 'audio/mp4' } = req.body as {
+        audioBase64?: string;
+        mimeType?: string;
+      };
+      const cleanedAudio = audioBase64.replace(/^data:[^;]+;base64,/, '').trim();
+      if (!cleanedAudio) {
+        res.status(400).json({ error: '沒有收到錄音資料，請再試一次。' });
+        return;
+      }
+
+      const cleanMime = String(mimeType || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
+      const ai = getAiClient();
+      const prompt =
+        'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, timestamps, labels, or explanations. If the audio is silent or unintelligible, return an empty string.';
+
+      let text = '';
+      try {
+        const response = await ai.models.generateContent({
+          model: TRANSCRIBE_MODEL_NAME,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: cleanMime, data: cleanedAudio } },
+              ],
+            },
+          ],
+        });
+        text = (response.text || '').trim();
+      } catch {
+        const fallbackRes = await ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: cleanMime, data: cleanedAudio } },
+              ],
+            },
+          ],
+        });
+        text = (fallbackRes.text || '').trim();
+      }
+
+      res.json({ text: text.replace(/^["'「『]+|["'」』]+$/g, '').trim() });
     } catch (err) {
       const formatted = formatApiError(err);
       res.status(formatted.status).json({ error: formatted.message });
@@ -407,6 +561,74 @@ async function startServer() {
 
       const data = parseJsonResponse(response.text);
       res.json(data);
+    } catch (err) {
+      const formatted = formatApiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 3b. Bidirectional Word / Phrase Quick Lookup (精讀單字雙向快查：英翻中＋中翻英)
+  app.post('/api/tutor/word-lookup', async (req, res) => {
+    try {
+      const { query = '', difficulty = 'bridge' } = req.body as {
+        query?: string;
+        difficulty?: DifficultyKey;
+      };
+
+      const cleaned = query.trim().slice(0, 80);
+      if (!cleaned) {
+        res.status(400).json({ error: '請先輸入想查的英文或中文單字喔！' });
+        return;
+      }
+
+      const isZhToEn = /[\u4e00-\u9fff]/.test(cleaned);
+      const levelKey: DifficultyKey =
+        difficulty === 'foundation' || difficulty === 'challenge' ? difficulty : 'bridge';
+
+      const systemInstruction = `你是台灣高一學生的「極速雙向單字翻譯助手」。
+${DIFFICULTY_GUIDANCE[levelKey]}
+
+規則：
+1. 若輸入為英文單字或片語（en-to-zh）：回傳 1 筆最核心精準的條目（word 放標準拼法、kkOrPhonetic 放音標、pos 放詞性、meaning 放簡潔自然的台灣繁體中文意思，可列出 1～2 個最常見義項用頓號隔開、example 放 1 句超短自然英文例句供單字庫使用）。
+2. 若輸入為中文詞彙（zh-to-en）：回傳 1～3 個台灣高一生最常講、最道地的英文單字或短片語，meaning 寫清楚該英文對應的中文意思與細微語感差別（簡短 10 字內）。
+3. 全程保持精簡快速，嚴格依照 JSON Schema 回傳。`;
+
+      const ai = getAiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: isZhToEn
+          ? `請把這個中文詞彙翻譯成自然實用的英文單字或片語：「${cleaned}」`
+          : `請幫我翻譯這個英文單字或片語成台灣繁體中文：「${cleaned}」`,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              direction: {
+                type: Type.STRING,
+                enum: ['en-to-zh', 'zh-to-en'],
+              },
+              entries: {
+                type: Type.ARRAY,
+                items: vocabItemSchema,
+              },
+            },
+            required: ['direction', 'entries'],
+          },
+        },
+      });
+
+      const data = parseJsonResponse<{
+        direction?: 'en-to-zh' | 'zh-to-en';
+        entries?: unknown[];
+      }>(response.text);
+      res.json({
+        direction: data.direction || (isZhToEn ? 'zh-to-en' : 'en-to-zh'),
+        query: cleaned,
+        entries: Array.isArray(data.entries) ? data.entries : [],
+      });
     } catch (err) {
       const formatted = formatApiError(err);
       res.status(formatted.status).json({ error: formatted.message });
@@ -502,6 +724,10 @@ ${DIFFICULTY_GUIDANCE[levelKey]}
       const systemInstruction = `你是台灣高一學生的「英文文章拆解私教」。請把學生貼上來的英文文章切分成一句一句好消化的「逐句中英對照卡片」。
 ${DIFFICULTY_GUIDANCE[levelKey]}
 
+【嚴禁腦補鐵律】
+- 只能逐句拆解學生「實際貼上」的原文句子，絕對禁止自行編造、延伸、續寫或幻想原文沒有寫的內容！
+- 如果學生只貼了短短幾個字或一句話，就只拆解那段原文，不可自己補寫一整篇文章。
+
 任務要求：
 1. summaryZh：用 1 句親切的台灣繁體中文先告訴學生「這段文章大概在講什麼」，降低閱讀恐懼感。
 2. sentences：將原文完整切分為逐句陣列（每項包含 en 原文句子、zh 自然流暢的台灣繁體中文翻譯、以及可選的 note 一句白話重點提示，無艱深文法術語）。
@@ -543,6 +769,74 @@ ${DIFFICULTY_GUIDANCE[levelKey]}
 
       const data = parseJsonResponse(response.text);
       res.json(data);
+    } catch (err) {
+      const formatted = formatApiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 3b. Bidirectional Word / Phrase Quick Lookup (精讀單字雙向快查：英翻中＋中翻英)
+  app.post('/api/tutor/word-lookup', async (req, res) => {
+    try {
+      const { query = '', difficulty = 'bridge' } = req.body as {
+        query?: string;
+        difficulty?: DifficultyKey;
+      };
+
+      const cleaned = query.trim().slice(0, 80);
+      if (!cleaned) {
+        res.status(400).json({ error: '請先輸入想查的英文或中文單字喔！' });
+        return;
+      }
+
+      const isZhToEn = /[\u4e00-\u9fff]/.test(cleaned);
+      const levelKey: DifficultyKey =
+        difficulty === 'foundation' || difficulty === 'challenge' ? difficulty : 'bridge';
+
+      const systemInstruction = `你是台灣高一學生的「極速雙向單字翻譯助手」。
+${DIFFICULTY_GUIDANCE[levelKey]}
+
+規則：
+1. 若輸入為英文單字或片語（en-to-zh）：回傳 1 筆最核心精準的條目（word 放標準拼法、kkOrPhonetic 放音標、pos 放詞性、meaning 放簡潔自然的台灣繁體中文意思，可列出 1～2 個最常見義項用頓號隔開、example 放 1 句超短自然英文例句供單字庫使用）。
+2. 若輸入為中文詞彙（zh-to-en）：回傳 1～3 個台灣高一生最常講、最道地的英文單字或短片語，meaning 寫清楚該英文對應的中文意思與細微語感差別（簡短 10 字內）。
+3. 全程保持精簡快速，嚴格依照 JSON Schema 回傳。`;
+
+      const ai = getAiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: isZhToEn
+          ? `請把這個中文詞彙翻譯成自然實用的英文單字或片語：「${cleaned}」`
+          : `請幫我翻譯這個英文單字或片語成台灣繁體中文：「${cleaned}」`,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              direction: {
+                type: Type.STRING,
+                enum: ['en-to-zh', 'zh-to-en'],
+              },
+              entries: {
+                type: Type.ARRAY,
+                items: vocabItemSchema,
+              },
+            },
+            required: ['direction', 'entries'],
+          },
+        },
+      });
+
+      const data = parseJsonResponse<{
+        direction?: 'en-to-zh' | 'zh-to-en';
+        entries?: unknown[];
+      }>(response.text);
+      res.json({
+        direction: data.direction || (isZhToEn ? 'zh-to-en' : 'en-to-zh'),
+        query: cleaned,
+        entries: Array.isArray(data.entries) ? data.entries : [],
+      });
     } catch (err) {
       const formatted = formatApiError(err);
       res.status(formatted.status).json({ error: formatted.message });

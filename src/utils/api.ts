@@ -5,6 +5,7 @@ import {
   GrammarResult,
   PhotoTranslateResult,
   VocabItem,
+  WordLookupResult,
 } from '../types/tutor';
 
 export interface ChatApiResponse {
@@ -56,6 +57,13 @@ export function requestArticleBreakdown(params: {
   return postJson<ArticleResult>('/api/tutor/article', params);
 }
 
+export function requestWordLookup(params: {
+  query: string;
+  difficulty: DifficultyLevel;
+}): Promise<WordLookupResult> {
+  return postJson<WordLookupResult>('/api/tutor/word-lookup', params);
+}
+
 export function requestPhotoTranslate(params: {
   imageBase64: string;
   mimeType: string;
@@ -64,14 +72,17 @@ export function requestPhotoTranslate(params: {
   return postJson<PhotoTranslateResult>('/api/tutor/photo-translate', params);
 }
 
+export type TtsPace = 'slow' | 'medium' | 'normal';
+
 export async function requestTtsAudioBlob(
   text: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  pace: TtsPace = 'normal'
 ): Promise<Blob> {
   const response = await fetch('/api/tutor/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, pace }),
     signal,
   });
 
@@ -86,3 +97,35 @@ export async function requestTtsAudioBlob(
 
   return response.blob();
 }
+
+export async function requestTtsAudioStream(
+  text: string,
+  pace: TtsPace = 'normal',
+  signal?: AbortSignal
+): Promise<Response> {
+  const response = await fetch('/api/tutor/tts-stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, pace }),
+    signal,
+  });
+
+  if (!response.ok) {
+    const errPayload = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof errPayload?.error === 'string'
+        ? errPayload.error
+        : `串流語音暫時不可用（${response.status}）`
+    );
+  }
+
+  return response;
+}
+
+export function requestAudioTranscribe(params: {
+  audioBase64: string;
+  mimeType: string;
+}): Promise<{ text: string }> {
+  return postJson<{ text: string }>('/api/tutor/transcribe', params);
+}
+

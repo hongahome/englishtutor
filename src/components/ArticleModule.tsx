@@ -2,13 +2,20 @@ import { useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
+  Check,
   Gauge,
   Loader2,
   Plus,
+  Search,
   Volume2,
 } from 'lucide-react';
-import { ArticleResult, DifficultyLevel, VocabItem } from '../types/tutor';
-import { requestArticleBreakdown } from '../utils/api';
+import {
+  ArticleResult,
+  DifficultyLevel,
+  VocabItem,
+  WordLookupResult,
+} from '../types/tutor';
+import { requestArticleBreakdown, requestWordLookup } from '../utils/api';
 import { speakEnglish } from '../utils/speech';
 import { VocabChipRow } from './VocabChipRow';
 
@@ -36,6 +43,27 @@ const SAMPLE_ARTICLES = [
   },
 ];
 
+const SAMPLE_WORDS = [
+  { title: '查英文：hang out', text: 'hang out' },
+  { title: '查中文：緊張', text: '緊張' },
+];
+
+function classifyArticleInput(raw: string): 'word' | 'article' {
+  const s = raw.trim();
+  if (!s) return 'article';
+  if (/[\r\n]/.test(s)) return 'article';
+  const hasChinese = /[\u4e00-\u9fff]/.test(s);
+  if (hasChinese) {
+    if (/[。！？!?.，,;；]/.test(s)) return 'article';
+    return s.length <= 12 ? 'word' : 'article';
+  }
+  if (/[.!?;:]/.test(s)) return 'article';
+  const words = s.split(/\s+/).filter(Boolean);
+  return words.length >= 1 && words.length <= 4 && s.length <= 42
+    ? 'word'
+    : 'article';
+}
+
 export function ArticleModule({
   difficulty,
   savedWords,
@@ -43,21 +71,44 @@ export function ArticleModule({
   onAutoSaveWords,
 }: ArticleModuleProps) {
   const [articleText, setArticleText] = useState('');
-  const [result, setResult] = useState<ArticleResult | null>(null);
+  const [articleResult, setArticleResult] = useState<ArticleResult | null>(null);
+  const [wordResult, setWordResult] = useState<WordLookupResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<'word' | 'article'>('article');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleAnalyze = async (overrideText?: string) => {
+  const detectedMode = classifyArticleInput(articleText);
+  const isWordInput = Boolean(articleText.trim()) && detectedMode === 'word';
+
+  const handleSubmit = async (overrideText?: string) => {
     const content = (overrideText ?? articleText).trim();
     if (!content || loading) return;
 
+    const mode = classifyArticleInput(content);
     setErrorMsg(null);
+    setLoadingMode(mode);
     setLoading(true);
     try {
-      const data = await requestArticleBreakdown({ articleText: content, difficulty });
-      setResult(data);
+      if (mode === 'word') {
+        const data = await requestWordLookup({ query: content, difficulty });
+        setArticleResult(null);
+        setWordResult(data);
+      } else {
+        const data = await requestArticleBreakdown({
+          articleText: content,
+          difficulty,
+        });
+        setWordResult(null);
+        setArticleResult(data);
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : '拆解失敗，請稍後再試一次。');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : mode === 'word'
+          ? '單字翻譯失敗，請稍後再試一次。'
+          : '拆解失敗，請稍後再試一次。'
+      );
     } finally {
       setLoading(false);
     }
@@ -65,30 +116,55 @@ export function ArticleModule({
 
   return (
     <div className="space-y-6">
-      {/* Input Box */}
+      {/* Unified Input Box (Auto-detects Word/Phrase Lookup vs. Article Breakdown) */}
       <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
-        <h2 className="text-xl font-bold text-[#102342]">文章精讀翻譯・短篇拆解機</h2>
+        <h2 className="text-xl font-bold text-[#102342]">
+          文章精讀翻譯・單字雙向快查
+        </h2>
         <p className="mt-1 text-sm text-[#526580]">
-          貼上看不懂的課文段落、遊戲更新說明或英文短文，自動幫你切成一句一句好讀卡片，邊聽邊看最輕鬆。
+          貼上英文文章會自動逐句拆解；直接輸入單字或片語（支援英翻中、中翻英）會自動切換精簡單字翻譯。
         </p>
 
         <textarea
-          rows={5}
+          rows={4}
           value={articleText}
           onChange={(e) => setArticleText(e.target.value)}
-          placeholder="把一段英文文章貼在這裡..."
+          onKeyDown={(e) => {
+            if (
+              e.key === 'Enter' &&
+              !e.shiftKey &&
+              classifyArticleInput(articleText) === 'word'
+            ) {
+              e.preventDefault();
+              void handleSubmit();
+            }
+          }}
+          placeholder="貼上英文文章拆解，或直接輸入單字／片語（例如：hang out、緊張）..."
           className="mt-4 w-full rounded-xl border border-[#D4DFEC] bg-[#FAFBFD] p-4 text-base text-[#102342] placeholder:text-[#7A8DA8] focus:border-emerald-500 focus:bg-white focus:outline-none"
         />
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#64748B]">快速體驗範例：</span>
+          <span className="text-xs font-medium text-[#64748B]">快速體驗：</span>
+          {SAMPLE_WORDS.map((sample) => (
+            <button
+              key={sample.title}
+              type="button"
+              onClick={() => {
+                setArticleText(sample.text);
+                void handleSubmit(sample.text);
+              }}
+              className="min-h-[36px] rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100 whitespace-nowrap shrink-0 transition-colors"
+            >
+              {sample.title}
+            </button>
+          ))}
           {SAMPLE_ARTICLES.map((sample) => (
             <button
               key={sample.title}
               type="button"
               onClick={() => {
                 setArticleText(sample.text);
-                void handleAnalyze(sample.text);
+                void handleSubmit(sample.text);
               }}
               className="min-h-[36px] rounded-lg bg-[#F2F5FA] px-3 py-1.5 text-xs font-medium text-[#284060] hover:bg-[#E4ECF7] whitespace-nowrap shrink-0 transition-colors"
             >
@@ -101,13 +177,22 @@ export function ArticleModule({
           <button
             type="button"
             disabled={!articleText.trim() || loading}
-            onClick={() => void handleAnalyze()}
+            onClick={() => void handleSubmit()}
             className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-45 whitespace-nowrap shrink-0 transition-colors"
           >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>正在逐句拆解翻譯...</span>
+                <span>
+                  {loadingMode === 'word'
+                    ? '正在查詢翻譯...'
+                    : '正在逐句拆解翻譯...'}
+                </span>
+              </>
+            ) : isWordInput ? (
+              <>
+                <Search className="h-4 w-4" />
+                <span>翻譯這個單字</span>
               </>
             ) : (
               <>
@@ -122,12 +207,13 @@ export function ArticleModule({
               type="button"
               onClick={() => {
                 setArticleText('');
-                setResult(null);
+                setArticleResult(null);
+                setWordResult(null);
                 setErrorMsg(null);
               }}
               className="min-h-[48px] rounded-xl border border-[#D4DFEC] px-4 text-sm font-medium text-[#4E627F] hover:bg-[#F2F5FA] whitespace-nowrap shrink-0 transition-colors"
             >
-              清空重貼
+              清空重輸入
             </button>
           )}
         </div>
@@ -140,22 +226,107 @@ export function ArticleModule({
         )}
       </section>
 
+      {/* Compact Word Lookup Result Cards (Meaning + Audio + Save to Vocab Bank) */}
+      {wordResult && wordResult.entries.length > 0 && (
+        <div className="space-y-3.5">
+          <div className="text-xs font-semibold text-[#526580]">
+            {wordResult.direction === 'zh-to-en'
+              ? `中翻英結果 ·「${wordResult.query}」常見說法`
+              : `單字翻譯結果 ·「${wordResult.query}」`}
+          </div>
+
+          {wordResult.entries.map((entry, idx) => {
+            const isSaved = savedWords.has(entry.word.trim().toLowerCase());
+            return (
+              <article
+                key={`${entry.word}-${idx}`}
+                className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="text-2xl font-extrabold text-[#102342]">
+                        {entry.word}
+                      </span>
+                      {entry.kkOrPhonetic && (
+                        <span className="font-mono text-xs text-[#64748B]">
+                          {entry.kkOrPhonetic}
+                        </span>
+                      )}
+                      {entry.pos && (
+                        <span className="text-xs font-medium text-[#64748B]">
+                          {entry.pos}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-lg font-semibold text-[#284060]">
+                      {entry.meaning}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(entry.word, { rate: 1.0 })}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#102342] px-4 text-xs font-semibold text-white hover:bg-[#1B3763] whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      <span>朗讀</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakEnglish(entry.word, { rate: 0.75 })}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Gauge className="h-4 w-4" />
+                      <span>0.75x 慢速</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSaved}
+                      onClick={() => onSaveWord(entry, '精讀查字')}
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                        isSaved
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : 'border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {isSaved ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          <span>已收進單字庫</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-4 w-4" />
+                          <span>存入單字庫</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
       {/* Breakdown Results */}
-      {result && (
+      {articleResult && (
         <div className="space-y-5">
           {/* Warm 1-Sentence Overview */}
           <div className="rounded-2xl border border-emerald-200/80 bg-[#F4FBF8] p-5">
             <div className="text-xs font-semibold text-emerald-800">
-              先看大意 · 共拆解成 {result.sentences.length} 句
+              先看大意 · 共拆解成 {articleResult.sentences.length} 句
             </div>
             <p className="mt-1.5 text-base font-medium text-[#153448]">
-              {result.summaryZh}
+              {articleResult.summaryZh}
             </p>
           </div>
 
           {/* Sentence-by-Sentence Cards */}
           <div className="space-y-3.5">
-            {result.sentences.map((s, idx) => (
+            {articleResult.sentences.map((s, idx) => (
               <article
                 key={idx}
                 className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
@@ -168,7 +339,9 @@ export function ArticleModule({
                     <p className="text-lg font-bold leading-relaxed text-[#102342]">
                       {s.en}
                     </p>
-                    <p className="text-base leading-relaxed text-[#334E6F]">{s.zh}</p>
+                    <p className="text-base leading-relaxed text-[#334E6F]">
+                      {s.zh}
+                    </p>
                     {s.note && (
                       <p className="pt-1 text-sm text-emerald-800">
                         白話提示：{s.note}
@@ -200,7 +373,7 @@ export function ArticleModule({
           </div>
 
           {/* Essential Vocabulary Deck */}
-          {result.vocabList && result.vocabList.length > 0 && (
+          {articleResult.vocabList && articleResult.vocabList.length > 0 && (
             <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -211,7 +384,7 @@ export function ArticleModule({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onAutoSaveWords(result.vocabList, '文章精讀')}
+                  onClick={() => onAutoSaveWords(articleResult.vocabList, '文章精讀')}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Plus className="h-4 w-4" />
@@ -221,7 +394,7 @@ export function ArticleModule({
 
               <VocabChipRow
                 title="文章核心字彙"
-                items={result.vocabList}
+                items={articleResult.vocabList}
                 savedWords={savedWords}
                 onSaveWord={(item) => onSaveWord(item, '文章精讀')}
               />

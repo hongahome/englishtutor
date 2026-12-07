@@ -52,6 +52,12 @@ export interface ArticleResult {
   vocabList: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
 }
 
+export interface WordLookupResult {
+  direction: 'en-to-zh' | 'zh-to-en';
+  query: string;
+  entries: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}
+
 export interface PhotoTranslateResult {
   sceneContext: string;
   summaryZh: string;

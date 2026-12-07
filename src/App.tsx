@@ -230,15 +230,37 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Utility Action */}
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#102342] px-3.5 text-xs font-semibold text-white hover:bg-[#1B3763] whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Settings className="h-4 w-4" />
-            <span>學習設定</span>
-          </button>
+          {/* Zone 3: Quick Voice Switch + Settings */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const next = settings.voiceEngine === 'ai' ? 'system' : 'ai';
+                setSettings((prev) => ({ ...prev, voiceEngine: next }));
+                setToastMsg(
+                  next === 'ai'
+                    ? '朗讀已切換：🎙️ 真人 AI 女聲'
+                    : '朗讀已切換：📱 裝置內建語音（弱網零延遲）'
+                );
+              }}
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                settings.voiceEngine === 'ai'
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-[#EEF3F9] text-[#102342] border border-[#D4DFEE] hover:bg-[#E2EAF4]'
+              }`}
+              title="切換 AI 真人女聲或裝置內建語音"
+            >
+              <span>{settings.voiceEngine === 'ai' ? '🎙️ AI女聲' : '📱 內建語音'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#102342] px-3 text-xs font-semibold text-white hover:bg-[#1B3763] whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Settings className="h-4 w-4" />
+              <span>設定</span>
+            </button>
+          </div>
         </div>
       </header>
 
