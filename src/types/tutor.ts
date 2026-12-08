@@ -1,6 +1,12 @@
 export type DifficultyLevel = 'foundation' | 'bridge' | 'challenge';
 
-export type ActiveTab = 'chat' | 'grammar' | 'article' | 'photo' | 'vocab';
+export type ActiveTab =
+  | 'chat'
+  | 'grammar'
+  | 'article'
+  | 'photo'
+  | 'shadowing'
+  | 'vocab';
 
 export type ChatDisplayMode = 'chat' | 'theater';
 
@@ -82,3 +88,33 @@ export interface PronunciationComparison {
     matched: boolean;
   }[];
 }
+
+export interface ShadowingSentence {
+  en: string;
+  zh: string;
+  targetWords: string[];
+}
+
+export interface ShadowingDayPlan {
+  dateStr: string; // YYYY-MM-DD (Mon–Fri)
+  weekdayLabel: string; // 週一 ~ 週五
+  words: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+  titleZh?: string;
+  sentences?: ShadowingSentence[];
+  completedAt?: number;
+}
+
+export interface ShadowingWeekPlan {
+  weekStart: string; // YYYY-MM-DD (Monday)
+  weekEnd: string; // YYYY-MM-DD (Sunday)
+  sourceTitle: string;
+  wordsPerDay: number;
+  createdAt: number;
+  days: ShadowingDayPlan[];
+}
+
+export interface ShadowingStore {
+  weeks: Record<string, ShadowingWeekPlan>;
+  completedDates: string[]; // Permanent YYYY-MM-DD completion log kept even after weekly passages are pruned
+}
+

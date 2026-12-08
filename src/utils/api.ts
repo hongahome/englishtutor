@@ -129,3 +129,26 @@ export function requestAudioTranscribe(params: {
   return postJson<{ text: string }>('/api/tutor/transcribe', params);
 }
 
+export function requestExtractVocab(params: {
+  rawText?: string;
+  fileBase64?: string;
+  mimeType?: string;
+  difficulty: DifficultyLevel;
+}): Promise<{
+  sourceTitle: string;
+  words: Omit<VocabItem, 'id' | 'mastered' | 'addedAt'>[];
+}> {
+  return postJson('/api/tutor/extract-vocab', params);
+}
+
+export function requestShadowingLesson(params: {
+  words: { word: string; meaning?: string }[];
+  difficulty: DifficultyLevel;
+}): Promise<{
+  titleZh: string;
+  sentences: { en: string; zh: string; targetWords: string[] }[];
+}> {
+  return postJson('/api/tutor/shadowing-lesson', params);
+}
+
+

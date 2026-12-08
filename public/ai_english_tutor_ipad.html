@@ -569,7 +569,7 @@
 
     .mobile-nav-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       height: 62px;
     }
 
@@ -581,10 +581,192 @@
       gap: 2px;
       background: transparent;
       color: var(--ink-muted);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
+      padding: 0 2px;
     }
     .mnav-btn.active { color: var(--mint); font-weight: 800; }
+
+    /* Shadowing Practice Tab */
+    .shadow-banner-amber {
+      background: #FFFBEB;
+      border: 1.5px solid #FCD34D;
+      border-radius: 16px;
+      padding: 13px 16px;
+      color: #78350F;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .shadow-week-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .shadow-day-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      min-height: 78px;
+      transition: all 0.15s ease;
+    }
+    .shadow-day-btn.active {
+      border-color: var(--navy);
+      background: #EFF6FF;
+      box-shadow: 0 0 0 2px rgba(16, 35, 66, 0.12);
+    }
+    .shadow-day-btn.done {
+      border-color: #6EE7B7;
+      background: var(--mint-soft);
+    }
+    .shadow-day-btn.done.active {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.22);
+    }
+    .shadow-day-btn.missed {
+      border-color: #FCD34D;
+      background: #FFFBEB;
+    }
+
+    .shadow-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .shadow-cal-cell {
+      aspect-ratio: 1 / 1;
+      max-height: 44px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      background: #F8FAFC;
+      color: var(--navy);
+      border: 1px solid transparent;
+    }
+    .shadow-cal-cell.other-month {
+      opacity: 0.35;
+      background: transparent;
+    }
+    .shadow-cal-cell.done {
+      background: var(--mint);
+      color: #fff;
+    }
+    .shadow-cal-cell.today {
+      border-color: var(--navy);
+      box-shadow: inset 0 0 0 1px var(--navy);
+    }
+
+    .shadow-stage {
+      background: linear-gradient(155deg, #0D1E38, #142C52);
+      color: #fff;
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 30px rgba(16, 35, 66, 0.22);
+    }
+
+    .shadow-sentence-en {
+      font-size: clamp(22px, 3.6vw, 31px);
+      line-height: 1.45;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #fff;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .shadow-target-word {
+      color: #FDE68A;
+      text-decoration: underline;
+      text-decoration-color: rgba(251, 191, 36, 0.7);
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+
+    .shadow-sentence-zh {
+      font-size: 16px;
+      line-height: 1.55;
+      color: #CBD5E1;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .shadow-pause-box {
+      margin-top: 16px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .shadow-pause-bar-bg {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .shadow-pause-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34D399, #FBBF24);
+      transition: width 0.08s linear;
+    }
+
+    .shadow-vocab-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 10px;
+    }
+
+    .shadow-vocab-chip {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .shadow-sent-pill {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      color: #CBD5E1;
+    }
+    .shadow-sent-pill.active {
+      background: #10B981;
+      color: #fff;
+    }
+
+    @media (max-width: 480px) {
+      .shadow-week-grid { gap: 5px; }
+      .shadow-day-btn { padding: 8px 3px; min-height: 70px; font-size: 12px; }
+      .shadow-stage { padding: 14px 14px; border-radius: 18px; }
+      .shadow-sentence-en { font-size: clamp(20px, 5.4vw, 25px); }
+    }
 
     .toast {
       position: fixed;
@@ -647,6 +829,7 @@
         <button class="nav-btn" data-tab="grammar">✍️ 文法急救</button>
         <button class="nav-btn" data-tab="article">📰 文章精讀</button>
         <button class="nav-btn" data-tab="photo">📷 拍照翻譯</button>
+        <button class="nav-btn" data-tab="shadowing">🎧 影子練習</button>
         <button class="nav-btn" data-tab="vocab">🎒 我的單字庫 (<span id="navVocabCount" class="tabular">0</span>)</button>
       </nav>
 
@@ -896,6 +1079,11 @@
       <!-- 2-Minute Quiz View -->
       <div id="vocabQuizView" class="card hidden"></div>
     </section>
+
+    <!-- ==================== TAB 6: SHADOWING PRACTICE ==================== -->
+    <section id="tab-shadowing" class="stack hidden">
+      <div id="shadowingRoot" class="stack"></div>
+    </section>
   </main>
 
   <!-- Mobile Bottom Navigation -->
@@ -905,15 +1093,82 @@
       <button class="mnav-btn" data-tab="grammar"><span style="font-size: 19px;">✍️</span><span>文法</span></button>
       <button class="mnav-btn" data-tab="article"><span style="font-size: 19px;">📰</span><span>精讀</span></button>
       <button class="mnav-btn" data-tab="photo"><span style="font-size: 19px;">📷</span><span>拍照</span></button>
+      <button class="mnav-btn" data-tab="shadowing"><span style="font-size: 19px;">🎧</span><span>影子</span></button>
       <button class="mnav-btn" data-tab="vocab"><span style="font-size: 19px;">🎒</span><span>單字(<span id="mNavVocabCount" class="tabular">0</span>)</span></button>
     </div>
   </nav>
+
+  <!-- Shadowing Weekly Planner Modal -->
+  <div class="modal-backdrop" id="shadowingPlannerModal">
+    <div class="modal" style="max-width: 600px;">
+      <div class="between" style="margin-bottom: 12px;">
+        <div>
+          <div style="font-size: 19px; font-weight: 800;">📚 匯入下週單字表（自動排週一～週五）</div>
+          <div class="small" style="margin-top: 2px;">上傳 PDF、單字表照片、TXT/CSV 或直接貼上單字，AI 自動拆解並分配到五天</div>
+        </div>
+        <button class="btn-soft" id="closeShadowPlannerBtn" type="button">關閉</button>
+      </div>
+
+      <div class="stack">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">排入哪一週？</div>
+            <div class="segmented" id="shadowPlanTargetSeg">
+              <button class="seg-btn active" type="button" data-plan-week="next">📅 下週（週一～週五）</button>
+              <button class="seg-btn" type="button" data-plan-week="current">⚡ 本週（週一～週五）</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">每天幾個單字？</div>
+            <div class="segmented" id="shadowPlanPerDaySeg">
+              <button class="seg-btn" type="button" data-per-day="3">3字</button>
+              <button class="seg-btn active" type="button" data-per-day="4">4字</button>
+              <button class="seg-btn" type="button" data-per-day="5">5字</button>
+              <button class="seg-btn" type="button" data-per-day="6">6字</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="small" id="shadowPlanWeekPreview" style="background: #F1F5F9; padding: 8px 12px; border-radius: 10px; font-weight: 600; color: var(--navy);"></div>
+
+        <div>
+          <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">方式一：上傳 PDF / 照片 / 文字檔（.pdf, .jpg, .png, .txt, .csv）</label>
+          <div class="row">
+            <button class="btn-navy" id="shadowPickFileBtn" type="button">📄 選擇單字檔（PDF / 照片 / TXT）</button>
+            <input type="file" id="shadowFileInput" accept=".pdf,application/pdf,image/*,.txt,.csv,text/plain,text/csv" class="hidden" />
+            <span class="small" id="shadowSelectedFileLabel">尚未選擇檔案</span>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">方式二：或直接貼上英文單字（每行一個或逗號隔開）</label>
+          <textarea class="textarea" id="shadowRawTextInput" rows="3" placeholder="例如：&#10;confident&#10;recommend&#10;challenge&#10;schedule&#10;improve"></textarea>
+        </div>
+
+        <div class="row">
+          <button class="btn-primary" id="shadowExtractBtn" type="button">✨ AI 擷取單字並預覽</button>
+          <span class="small" id="shadowExtractStatus" style="color: var(--mint); font-weight: 700;"></span>
+        </div>
+
+        <div id="shadowExtractedWrap" class="hidden" style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <div class="between" style="margin-bottom: 8px;">
+            <strong id="shadowExtractedCountLabel" style="font-size: 14px;">已擷取 0 個單字</strong>
+            <span class="small">可點 ✕ 移除不想排入的單字</span>
+          </div>
+          <div id="shadowExtractedList" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 170px; overflow-y: auto; padding: 2px;"></div>
+          <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+            <button class="btn-primary" id="shadowConfirmPlanBtn" type="button">✅ 確認排入週一～週五課表</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Settings & Gemini API Key Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="between" style="margin-bottom: 14px;">
-        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定 <span class="mono small" style="margin-left: 6px; color: var(--mint);">v40</span></div>
+        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定 <span class="mono small" style="margin-left: 6px; color: var(--mint);">v41</span></div>
         <button class="btn-soft" id="closeSettingsBtn">關閉</button>
       </div>
 
@@ -983,6 +1238,7 @@
       const LS_DIFF = 'ipad_tutor_diff_v1';
       const LS_AUTO = 'ipad_tutor_auto_vocab_v1';
       const LS_VOCAB = 'ipad_tutor_vocab_v1';
+      const LS_SHADOWING = 'ipad_tutor_shadowing_v1';
 
       const DIFF_LABELS = {
         foundation: '基礎打底（國中小核心字＋超短句）',
@@ -3392,14 +3648,16 @@
       /* ===================== EVENT BINDINGS ===================== */
       function switchTab(tab) {
         if (tab !== 'photo') stopPhotoCamera();
+        if (tab !== 'shadowing') stopShadowingPlayback();
         state.tab = tab;
-        ['chat', 'grammar', 'article', 'photo', 'vocab'].forEach((t) => {
+        ['chat', 'grammar', 'article', 'photo', 'shadowing', 'vocab'].forEach((t) => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('[data-tab]').forEach((el) => {
           el.classList.toggle('active', el.getAttribute('data-tab') === tab);
         });
         if (tab === 'vocab') renderVocabBank();
+        if (tab === 'shadowing') renderShadowing();
       }
 
       document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -3896,7 +4154,1093 @@
         showToast('已清除本機金鑰');
       });
 
+      /* ===================== TAB 6: SHADOWING PRACTICE ===================== */
+      const WEEKDAY_LABELS = ['週一', '週二', '週三', '週四', '週五'];
+
+      function formatLocalDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function parseLocalDate(str) {
+        const p = String(str || '').split('-').map(Number);
+        return new Date(p[0] || 2026, (p[1] || 1) - 1, p[2] || 1);
+      }
+
+      function addDaysLocal(dateStr, days) {
+        const d = parseLocalDate(dateStr);
+        d.setDate(d.getDate() + days);
+        return formatLocalDate(d);
+      }
+
+      function getMondayOfWeek(dateObj) {
+        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        const dow = d.getDay(); // 0=Sun, 1=Mon...
+        const diff = dow === 0 ? -6 : 1 - dow;
+        d.setDate(d.getDate() + diff);
+        return formatLocalDate(d);
+      }
+
+      function getNextWeekMonday(dateObj) {
+        return addDaysLocal(getMondayOfWeek(dateObj), 7);
+      }
+
+      function formatShortMD(dateStr) {
+        const p = String(dateStr || '').split('-');
+        return Number(p[1]) + '/' + Number(p[2]);
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function loadShadowingStore() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(LS_SHADOWING) || '{}');
+          return {
+            weeks: Array.isArray(parsed.weeks) ? parsed.weeks : [],
+            completedDates: Array.isArray(parsed.completedDates) ? parsed.completedDates : [],
+          };
+        } catch (_) {
+          return { weeks: [], completedDates: [] };
+        }
+      }
+
+      let shadowingStore = loadShadowingStore();
+
+      function saveShadowingStore() {
+        try {
+          localStorage.setItem(LS_SHADOWING, JSON.stringify(shadowingStore));
+        } catch (_) {}
+      }
+
+      function pruneExpiredShadowingWeeks(silent) {
+        const today = new Date();
+        const currentMonday = getMondayOfWeek(today);
+        const keep = [];
+        const archivedWords = [];
+        let removedCount = 0;
+
+        for (const wk of shadowingStore.weeks) {
+          if (wk && wk.weekStart && wk.weekStart < currentMonday) {
+            removedCount += 1;
+            if (Array.isArray(wk.days)) {
+              for (const day of wk.days) {
+                if (Array.isArray(day.words)) {
+                  for (const w of day.words) archivedWords.push(w);
+                }
+              }
+            }
+          } else if (wk) {
+            keep.push(wk);
+          }
+        }
+
+        if (removedCount > 0) {
+          shadowingStore.weeks = keep;
+          saveShadowingStore();
+          const added = addVocabItems(archivedWords, true);
+          if (!silent) {
+            showToast('已自動清理上週句子段落，並將 ' + (added || archivedWords.length) + ' 個複習單字收入《我的單字庫》！');
+          }
+        }
+      }
+
+      function buildWeekPlanFromWords(words, weekStart, wordsPerDay, sourceLabel) {
+        const shuffled = shuffleArray(words);
+        const days = [];
+        for (let i = 0; i < 5; i++) {
+          const date = addDaysLocal(weekStart, i);
+          const dayWords = [];
+          for (let j = 0; j < wordsPerDay; j++) {
+            if (!shuffled.length) break;
+            dayWords.push(shuffled[(i * wordsPerDay + j) % shuffled.length]);
+          }
+          // deduplicate inside the same day
+          const seen = new Set();
+          const uniqueDayWords = [];
+          for (const w of dayWords) {
+            const k = String(w.word || '').toLowerCase();
+            if (k && !seen.has(k)) {
+              seen.add(k);
+              uniqueDayWords.push(w);
+            }
+          }
+          days.push({
+            date: date,
+            dayIndex: i,
+            words: uniqueDayWords,
+            topicTitle: '',
+            sentences: [],
+            completed: shadowingStore.completedDates.indexOf(date) !== -1,
+          });
+        }
+        return {
+          id: 'wk_' + weekStart,
+          weekStart: weekStart,
+          sourceLabel: sourceLabel || '自訂單字表',
+          wordsPerDay: wordsPerDay,
+          createdAt: Date.now(),
+          days: days,
+        };
+      }
+
+      const shadowUI = {
+        selectedWeekKey: 'current', // 'current' | 'next'
+        selectedDayDate: '',
+        showCalendar: false,
+        calYear: new Date().getFullYear(),
+        calMonth: new Date().getMonth(), // 0-11
+        currentIdx: 0,
+        speed: 0.88,
+        showZh: true,
+        extraPause: false,
+        loopMode: false,
+        phase: 'idle', // 'idle' | 'speaking' | 'pausing'
+        generating: false,
+        pronChecking: false,
+        pronResult: null,
+        pronInterim: '',
+        pronError: '',
+      };
+
+      let shadowSessionId = 0;
+      let shadowPauseTimer = null;
+      let shadowPauseSkipFn = null;
+
+      function clearShadowPauseTimer() {
+        if (shadowPauseTimer) {
+          clearInterval(shadowPauseTimer);
+          shadowPauseTimer = null;
+        }
+        shadowPauseSkipFn = null;
+      }
+
+      function stopShadowingPlayback(skipRender) {
+        shadowSessionId += 1;
+        clearShadowPauseTimer();
+        stopSpeak();
+        if (shadowUI.pronChecking && activeRec) {
+          try { activeRec.abort(); } catch (_) {}
+          activeRec = null;
+          shadowUI.pronChecking = false;
+        }
+        shadowUI.phase = 'idle';
+        if (!skipRender && state.tab === 'shadowing') renderShadowing();
+      }
+
+      function getActiveShadowWeek() {
+        const today = new Date();
+        const curMon = getMondayOfWeek(today);
+        const nxtMon = getNextWeekMonday(today);
+        const targetStart = shadowUI.selectedWeekKey === 'next' ? nxtMon : curMon;
+        return shadowingStore.weeks.find((w) => w.weekStart === targetStart) || null;
+      }
+
+      function resolveSelectedShadowDay(week) {
+        if (!week || !Array.isArray(week.days) || !week.days.length) return null;
+        if (shadowUI.selectedDayDate) {
+          const found = week.days.find((d) => d.date === shadowUI.selectedDayDate);
+          if (found) return found;
+        }
+        const todayStr = formatLocalDate(new Date());
+        const exactToday = week.days.find((d) => d.date === todayStr);
+        if (exactToday) {
+          shadowUI.selectedDayDate = exactToday.date;
+          return exactToday;
+        }
+        // On weekend or if today isn't Mon-Fri, prefer first incomplete day for make-up
+        const firstIncomplete = week.days.find((d) => !d.completed);
+        const pick = firstIncomplete || week.days[0];
+        shadowUI.selectedDayDate = pick.date;
+        return pick;
+      }
+
+      function highlightTargetWordsHtml(sentenceEn, words) {
+        const text = String(sentenceEn || '');
+        const targets = (words || [])
+          .map((w) => String(w.word || '').trim())
+          .filter(Boolean)
+          .sort((a, b) => b.length - a.length);
+        if (!targets.length) return escapeHtml(text);
+
+        // Tokenize by spaces while matching whole-word or simple inflected forms
+        const targetNorms = targets.map((t) => ({
+          raw: t,
+          lower: t.toLowerCase(),
+          stem: t.toLowerCase().replace(/(ing|ed|es|s)$/, ''),
+        }));
+
+        return text
+          .split(/(\s+)/)
+          .map((tok) => {
+            if (/^\s+$/.test(tok)) return tok;
+            const clean = tok.toLowerCase().replace(/[^a-z'-]/g, '');
+            if (!clean) return escapeHtml(tok);
+            const matched = targetNorms.find(
+              (t) =>
+                clean === t.lower ||
+                (t.lower.length >= 4 && (clean.startsWith(t.lower) || (t.stem.length >= 4 && clean.startsWith(t.stem))))
+            );
+            if (matched) {
+              return '<span class="shadow-target-word" data-shadow-say="' + escapeHtml(matched.raw) + '" title="點我聽單字發音">' + escapeHtml(tok) + '</span>';
+            }
+            return escapeHtml(tok);
+          })
+          .join('');
+      }
+
+      function computePauseDurationMs(sentenceEn) {
+        const wc = String(sentenceEn || '').trim().split(/\s+/).filter(Boolean).length;
+        const perWord = shadowUI.speed <= 0.8 ? 740 : shadowUI.speed <= 0.92 ? 620 : 540;
+        const base = Math.max(3200, Math.min(8200, Math.round(wc * perWord)));
+        return shadowUI.extraPause ? Math.round(base * 1.45) : base;
+      }
+
+      function playShadowingSentence(idx, mode) {
+        const week = getActiveShadowWeek();
+        const day = resolveSelectedShadowDay(week);
+        if (!day || !Array.isArray(day.sentences) || !day.sentences[idx]) return;
+
+        ensureAudioUnlocked();
+        stopShadowingPlayback(true);
+        const mySession = shadowSessionId;
+
+        shadowUI.currentIdx = idx;
+        shadowUI.phase = 'speaking';
+        shadowUI.pronResult = null;
+        shadowUI.pronError = '';
+        shadowUI.pronInterim = '';
+        renderShadowing();
+
+        const sent = day.sentences[idx];
+        speak(sent.en, shadowUI.speed, null, () => {
+          if (mySession !== shadowSessionId) return;
+
+          if (mode === 'single') {
+            shadowUI.phase = 'idle';
+            renderShadowing();
+            return;
+          }
+
+          // Enter repeat-after-me pause countdown!
+          const pauseMs = computePauseDurationMs(sent.en);
+          const startedAt = Date.now();
+          shadowUI.phase = 'pausing';
+          renderShadowing();
+
+          const proceedNext = () => {
+            if (mySession !== shadowSessionId) return;
+            clearShadowPauseTimer();
+            if (mode === 'loop' || shadowUI.loopMode) {
+              playShadowingSentence(idx, 'loop');
+            } else if (idx + 1 < day.sentences.length) {
+              playShadowingSentence(idx + 1, 'auto');
+            } else {
+              shadowUI.phase = 'idle';
+              renderShadowing();
+              showToast('🎉 完成整段逐句跟唸！按下「完成今日影子練習」就能打卡＋收單字喔！');
+            }
+          };
+
+          shadowPauseSkipFn = proceedNext;
+
+          const updateCountdownUI = () => {
+            const elapsed = Date.now() - startedAt;
+            const remain = Math.max(0, pauseMs - elapsed);
+            const pct = Math.max(0, Math.min(100, (remain / pauseMs) * 100));
+            const secEl = document.getElementById('shadowPauseSecs');
+            const fillEl = document.getElementById('shadowPauseFill');
+            if (secEl) secEl.textContent = (remain / 1000).toFixed(1) + ' 秒';
+            if (fillEl) fillEl.style.width = pct.toFixed(1) + '%';
+            if (remain <= 0) {
+              proceedNext();
+            }
+          };
+
+          updateCountdownUI();
+          shadowPauseTimer = setInterval(updateCountdownUI, 80);
+        });
+      }
+
+      async function generateDailyShadowingLesson(week, day) {
+        if (!week || !day || !day.words || !day.words.length) return;
+        stopShadowingPlayback(true);
+        shadowUI.generating = true;
+        shadowUI.pronResult = null;
+        shadowUI.pronError = '';
+        renderShadowing();
+
+        const wordListText = day.words
+          .map((w) => w.word + ' (' + (w.pos || '') + ' ' + (w.meaning || '') + ')')
+          .join('\n');
+
+        const sysPrompt =
+          '你是專為台灣高一學生設計的英文「影子練習（Shadowing）」老師。' +
+          DIFF_PROMPTS[state.difficulty] +
+          ' 請用使用者提供的今日單字，自然串成一段連貫、生活化、好跟唸的 3 到 4 句短篇英語（絕對不要太長）。\n' +
+          '嚴格規則：\n' +
+          '1. 每句英文長度嚴格控制在 6～12 個單字，口語順口、適合學生一句一句跟唸。\n' +
+          '2. 必須把所有提供的今日單字都自然用進段落裡。\n' +
+          '3. 每句都要附上自然通順的繁體中文翻譯。\n' +
+          '4. 只回傳純 JSON，格式：{"topicTitle":"繁體中文短標題（8字內）","sentences":[{"en":"英文句子","zh":"繁體中文翻譯","targetWordsUsed":["有用到的今日單字"]}]}';
+
+        const userPrompt = '今日必練單字如下（請全部用進 3～4 句自然生活短句中）：\n' + wordListText;
+
+        try {
+          const data = await callGeminiJSON(sysPrompt, userPrompt, null, { fast: true, timeoutMs: 20000 });
+          const sentences = Array.isArray(data && data.sentences)
+            ? data.sentences
+                .filter((s) => s && s.en)
+                .slice(0, 5)
+                .map((s) => ({
+                  en: String(s.en).trim(),
+                  zh: String(s.zh || '').trim(),
+                  targetWordsUsed: Array.isArray(s.targetWordsUsed) ? s.targetWordsUsed : [],
+                }))
+            : [];
+
+          if (!sentences.length) throw new Error('AI 未產生句子，請再試一次！');
+          day.topicTitle = String((data && data.topicTitle) || '今日影子練習');
+          day.sentences = sentences;
+          shadowUI.currentIdx = 0;
+          saveShadowingStore();
+          showToast('已產生今日 ' + sentences.length + ' 句影子跟唸短篇！');
+        } catch (err) {
+          showToast(err.message || '產生今日影子短篇失敗，請稍後再試');
+        } finally {
+          shadowUI.generating = false;
+          renderShadowing();
+        }
+      }
+
+      function completeShadowingDay(week, day) {
+        if (!week || !day) return;
+        day.completed = true;
+        if (shadowingStore.completedDates.indexOf(day.date) === -1) {
+          shadowingStore.completedDates.push(day.date);
+          shadowingStore.completedDates.sort();
+        }
+        saveShadowingStore();
+        const added = addVocabItems(day.words || [], true);
+        showToast(
+          added > 0
+            ? '✅ 今日打卡成功！已將 ' + added + ' 個單字收入《我的單字庫》！'
+            : '✅ 今日打卡成功！單字皆已在《我的單字庫》中！'
+        );
+        renderShadowing();
+      }
+
+      function renderMonthlyCalendarHtml() {
+        const y = shadowUI.calYear;
+        const m = shadowUI.calMonth;
+        const todayStr = formatLocalDate(new Date());
+        const doneSet = new Set(shadowingStore.completedDates);
+        const firstDay = new Date(y, m, 1);
+        const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1; // Mon=0..Sun=6
+        const gridStart = new Date(y, m, 1 - startOffset);
+
+        const cells = [];
+        for (let i = 0; i < 42; i++) {
+          const cur = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+          const ds = formatLocalDate(cur);
+          const isOther = cur.getMonth() !== m;
+          const isDone = doneSet.has(ds);
+          const isToday = ds === todayStr;
+          const cls =
+            'shadow-cal-cell' +
+            (isOther ? ' other-month' : '') +
+            (isDone ? ' done' : '') +
+            (isToday ? ' today' : '');
+          cells.push(
+            '<div class="' + cls + '" title="' + ds + (isDone ? ' 已完成打卡' : '') + '">' +
+              '<span>' + cur.getDate() + '</span>' +
+              (isDone ? '<span style="font-size:10px;line-height:1;">✓</span>' : '') +
+            '</div>'
+          );
+        }
+
+        const totalInMonth = shadowingStore.completedDates.filter((ds) => {
+          const p = ds.split('-');
+          return Number(p[0]) === y && Number(p[1]) === m + 1;
+        }).length;
+
+        return (
+          '<div class="card" style="background:#FAFBFD;">' +
+            '<div class="between" style="margin-bottom:10px;">' +
+              '<div class="row" style="gap:6px;">' +
+                '<button class="btn-soft" type="button" data-shadow-act="cal-prev" style="min-height:36px;padding:4px 10px;">◀</button>' +
+                '<strong style="font-size:16px;">📅 ' + y + ' 年 ' + (m + 1) + ' 月打卡紀錄</strong>' +
+                '<button class="btn-soft" type="button" data-shadow-act="cal-next" style="min-height:36px;padding:4px 10px;">▶</button>' +
+              '</div>' +
+              '<span class="pill" style="background:var(--mint-soft);color:var(--mint);">本月完成 ' + totalInMonth + ' 天 · 累計 ' + shadowingStore.completedDates.length + ' 天</span>' +
+            '</div>' +
+            '<div class="shadow-cal-grid" style="margin-bottom:6px;text-align:center;font-size:12px;font-weight:700;color:var(--ink-muted);">' +
+              '<div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>' +
+            '</div>' +
+            '<div class="shadow-cal-grid">' + cells.join('') + '</div>' +
+            '<div class="small" style="margin-top:8px;">綠底打勾代表已完成該日影子練習；跨週後舊句子會自動清除，但打卡紀錄與《我的單字庫》都會永久保留。</div>' +
+          '</div>'
+        );
+      }
+
+      function renderShadowing() {
+        const root = document.getElementById('shadowingRoot');
+        if (!root) return;
+
+        const today = new Date();
+        const todayStr = formatLocalDate(today);
+        const dow = today.getDay(); // 0=Sun, 6=Sat
+        const isSunday = dow === 0;
+        const isWeekend = dow === 0 || dow === 6;
+        const curMon = getMondayOfWeek(today);
+        const nxtMon = getNextWeekMonday(today);
+
+        const curWeek = shadowingStore.weeks.find((w) => w.weekStart === curMon) || null;
+        const nxtWeek = shadowingStore.weeks.find((w) => w.weekStart === nxtMon) || null;
+
+        // If user has only next week scheduled and not current week, default view nicely
+        if (shadowUI.selectedWeekKey === 'current' && !curWeek && nxtWeek) {
+          shadowUI.selectedWeekKey = 'next';
+        }
+
+        const activeWeek = shadowUI.selectedWeekKey === 'next' ? nxtWeek : curWeek;
+        const activeDay = resolveSelectedShadowDay(activeWeek);
+
+        const missedCurrentDays = curWeek
+          ? curWeek.days.filter((d) => !d.completed && d.date < todayStr)
+          : [];
+
+        const html = [];
+
+        // 1. Sunday Evening Planner Reminder
+        if (isSunday && !nxtWeek) {
+          html.push(
+            '<div class="shadow-banner-amber">' +
+              '<div>' +
+                '<div style="font-weight:800;font-size:15px;">🌙 星期日晚上小提醒：幫下週排單字課表囉！</div>' +
+                '<div class="small" style="color:#92400E;margin-top:2px;">把下週（' + formatShortMD(nxtMon) + '～' + formatShortMD(addDaysLocal(nxtMon, 4)) + '）的單字 PDF 或清單匯入，明天週一打開就能直接跟唸！</div>' +
+              '</div>' +
+              '<button class="btn-primary" type="button" data-shadow-act="open-planner" data-default-week="next">➕ 匯入下週單字</button>' +
+            '</div>'
+          );
+        }
+
+        // 2. Weekend Make-up Banner (if missed any Mon-Fri in current week)
+        if (isWeekend && missedCurrentDays.length > 0) {
+          html.push(
+            '<div class="shadow-banner-amber" style="background:#EEF2FF;border-color:#A5B4FC;color:#1E1B4B;">' +
+              '<div>' +
+                '<div style="font-weight:800;font-size:15px;">💪 週末補做時間：本週還有 ' + missedCurrentDays.length + ' 天可以補打卡！</div>' +
+                '<div class="small" style="color:#3730A3;margin-top:2px;">點下方黃色「待補做」的日子就能輕鬆跟唸並補打勾，過完今天週日就會自動歸檔到單字庫喔。</div>' +
+              '</div>' +
+              (shadowUI.selectedWeekKey !== 'current'
+                ? '<button class="btn-navy" type="button" data-shadow-act="switch-week" data-week="current">去補做本週</button>'
+                : '') +
+            '</div>'
+          );
+        }
+
+        // 3. Header Card + Week Switcher + Mon-Fri Strip
+        const curDoneCount = curWeek ? curWeek.days.filter((d) => d.completed).length : 0;
+        const nxtDoneCount = nxtWeek ? nxtWeek.days.filter((d) => d.completed).length : 0;
+
+        html.push(
+          '<div class="card">' +
+            '<div class="between">' +
+              '<div>' +
+                '<div style="font-size:20px;font-weight:800;">🎧 影子練習・每日一句一句跟唸</div>' +
+                '<div class="small" style="margin-top:3px;">週一～週五每天 3～5 個單字組成短篇｜老師唸完自動停頓留時間讓你跟唸｜跨週自動清段落留單字</div>' +
+              '</div>' +
+              '<div class="row">' +
+                '<button class="btn-outline" type="button" data-shadow-act="toggle-cal">' + (shadowUI.showCalendar ? '📅 收合月曆' : '📅 打卡日曆 (' + shadowingStore.completedDates.length + ')') + '</button>' +
+                '<button class="btn-primary" type="button" data-shadow-act="open-planner" data-default-week="' + (isSunday ? 'next' : 'current') + '">➕ 匯入新週單字（PDF/清單）</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="between" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">' +
+              '<div class="segmented">' +
+                '<button class="seg-btn' + (shadowUI.selectedWeekKey === 'current' ? ' active' : '') + '" type="button" data-shadow-act="switch-week" data-week="current">本週 ' + formatShortMD(curMon) + '～' + formatShortMD(addDaysLocal(curMon, 4)) + (curWeek ? ' (' + curDoneCount + '/5)' : '') + '</button>' +
+                '<button class="seg-btn' + (shadowUI.selectedWeekKey === 'next' ? ' active' : '') + '" type="button" data-shadow-act="switch-week" data-week="next">下週 ' + formatShortMD(nxtMon) + '～' + formatShortMD(addDaysLocal(nxtMon, 4)) + (nxtWeek ? ' (' + nxtDoneCount + '/5)' : '') + '</button>' +
+              '</div>' +
+              (activeWeek
+                ? '<div class="row" style="gap:8px;">' +
+                    '<span class="small">來源：<strong>' + escapeHtml(activeWeek.sourceLabel || '單字表') + '</strong></span>' +
+                    '<button class="btn-soft" type="button" data-shadow-act="delete-week" style="min-height:34px;padding:4px 10px;font-size:12px;color:var(--rose);">重置本週課表</button>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+
+            (activeWeek
+              ? '<div class="shadow-week-grid" style="margin-top:12px;">' +
+                  activeWeek.days.map((d, i) => {
+                    const isSelected = activeDay && activeDay.date === d.date;
+                    const isToday = d.date === todayStr;
+                    const isMissed = !d.completed && d.date < todayStr;
+                    const cls =
+                      'shadow-day-btn' +
+                      (isSelected ? ' active' : '') +
+                      (d.completed ? ' done' : '') +
+                      (isMissed ? ' missed' : '');
+                    const badge = d.completed
+                      ? '<span style="font-size:11px;font-weight:800;color:var(--mint);">✅ 已完成</span>'
+                      : isToday
+                      ? '<span style="font-size:11px;font-weight:800;color:#2563EB;">📌 今天</span>'
+                      : isMissed
+                      ? '<span style="font-size:11px;font-weight:800;color:#B45309;">⚠️ 待補做</span>'
+                      : '<span style="font-size:11px;color:var(--ink-muted);">' + d.words.length + ' 單字</span>';
+                    return (
+                      '<button type="button" class="' + cls + '" data-shadow-act="select-day" data-date="' + d.date + '">' +
+                        '<span style="font-size:13px;font-weight:800;">' + WEEKDAY_LABELS[i] + '</span>' +
+                        '<span class="mono" style="font-size:11px;color:var(--ink-muted);">' + formatShortMD(d.date) + '</span>' +
+                        badge +
+                      '</button>'
+                    );
+                  }).join('') +
+                '</div>'
+              : '') +
+          '</div>'
+        );
+
+        // 4. Optional Collapsible Monthly Calendar
+        if (shadowUI.showCalendar) {
+          html.push(renderMonthlyCalendarHtml());
+        }
+
+        // 5. Empty State if this week has no schedule yet
+        if (!activeWeek || !activeDay) {
+          html.push(
+            '<div class="card" style="text-align:center;padding:34px 20px;">' +
+              '<div style="font-size:44px;margin-bottom:8px;">🎧</div>' +
+              '<div style="font-size:19px;font-weight:800;">' + (shadowUI.selectedWeekKey === 'next' ? '還沒安排下週的影子練習課表喔！' : '本週還沒有單字課表喔！') + '</div>' +
+              '<div class="small" style="max-width:440px;margin:8px auto 18px;">上傳學校單字表 PDF、拍張照片或貼上單字清單，AI 會自動把單字隨機分到週一～週五，每天產生 3～4 句輕鬆短篇陪你一句一句跟唸。</div>' +
+              '<button class="btn-primary" type="button" data-shadow-act="open-planner" data-default-week="' + shadowUI.selectedWeekKey + '">📄 立刻匯入單字（PDF / 照片 / 文字）</button>' +
+            '</div>'
+          );
+          root.innerHTML = html.join('');
+          return;
+        }
+
+        // 6. Selected Day's Vocabulary Warm-up Card
+        const dayLabel = WEEKDAY_LABELS[activeDay.dayIndex] || '';
+        html.push(
+          '<div class="card">' +
+            '<div class="between" style="margin-bottom:10px;">' +
+              '<div>' +
+                '<div style="font-size:16px;font-weight:800;">📖 ' + dayLabel + '（' + formatShortMD(activeDay.date) + '）今日單字暖身（' + activeDay.words.length + ' 字）</div>' +
+                '<div class="small">先點每個單字聽發音，再開始下面的逐句影子跟唸</div>' +
+              '</div>' +
+              '<button class="btn-outline" type="button" data-shadow-act="regen-day"' + (shadowUI.generating ? ' disabled' : '') + '>' +
+                (shadowUI.generating ? '✨ 正在編寫短篇...' : (activeDay.sentences.length ? '🔄 重抽今日短篇' : '✨ 產生今日影子短篇')) +
+              '</button>' +
+            '</div>' +
+            '<div class="shadow-vocab-strip">' +
+              activeDay.words.map((w) => (
+                '<button type="button" class="shadow-vocab-chip" data-shadow-say="' + escapeHtml(w.word) + '">' +
+                  '<div class="between" style="width:100%;">' +
+                    '<strong style="font-size:15px;color:var(--navy);">' + escapeHtml(w.word) + '</strong>' +
+                    '<span style="font-size:15px;">🔊</span>' +
+                  '</div>' +
+                  '<div class="mono small">' + escapeHtml(w.kkOrPhonetic || '') + (w.pos ? ' · ' + escapeHtml(w.pos) : '') + '</div>' +
+                  '<div style="font-size:13px;font-weight:600;color:#334155;">' + escapeHtml(w.meaning || '') + '</div>' +
+                '</button>'
+              )).join('') +
+            '</div>' +
+          '</div>'
+        );
+
+        // 7. Sentence-by-Sentence Shadowing Player Stage
+        if (!activeDay.sentences || !activeDay.sentences.length) {
+          html.push(
+            '<div class="card" style="text-align:center;padding:28px 18px;">' +
+              '<div style="font-size:17px;font-weight:800;margin-bottom:6px;">準備好用今天這 ' + activeDay.words.length + ' 個單字來練影子跟唸了嗎？</div>' +
+              '<div class="small" style="margin-bottom:16px;">AI 會幫你寫成 3～4 句生活化短句，一句一句唸完並自動留停頓時間讓你跟唸。</div>' +
+              '<button class="btn-primary" type="button" data-shadow-act="regen-day"' + (shadowUI.generating ? ' disabled' : '') + '>' +
+                (shadowUI.generating ? '✨ AI 正在編寫今日 3～4 句短篇...' : '✨ 開始產生今日影子跟唸短篇') +
+              '</button>' +
+            '</div>'
+          );
+        } else {
+          const safeIdx = Math.max(0, Math.min(shadowUI.currentIdx, activeDay.sentences.length - 1));
+          shadowUI.currentIdx = safeIdx;
+          const curSent = activeDay.sentences[safeIdx];
+          const pausePreviewSec = (computePauseDurationMs(curSent.en) / 1000).toFixed(1);
+
+          html.push(
+            '<div class="shadow-stage">' +
+              '<div class="between" style="margin-bottom:12px;">' +
+                '<div class="row" style="gap:8px;">' +
+                  '<span class="pill" style="background:rgba(16,185,129,0.22);color:#A7F3D0;">🎧 ' + escapeHtml(activeDay.topicTitle || '今日影子練習') + '</span>' +
+                  '<span class="mono" style="font-size:13px;color:#94A3B8;">第 ' + (safeIdx + 1) + ' / ' + activeDay.sentences.length + ' 句</span>' +
+                '</div>' +
+                '<div class="row" style="gap:6px;">' +
+                  '<div class="segmented" style="background:rgba(255,255,255,0.12);">' +
+                    [0.75, 0.88, 1.0].map((sp) => (
+                      '<button type="button" class="seg-btn' + (shadowUI.speed === sp ? ' active' : '') + '" data-shadow-act="set-speed" data-speed="' + sp + '" style="' + (shadowUI.speed === sp ? '' : 'color:#E2E8F0;') + '">' + (sp === 0.75 ? '0.75x 慢' : sp === 0.88 ? '0.88x 適中' : '1.0x 原速') + '</button>'
+                    )).join('') +
+                  '</div>' +
+                  '<button type="button" class="shadow-sent-pill" data-shadow-act="toggle-zh">' + (shadowUI.showZh ? '🙈 隱藏中文' : '👁️ 顯示中文') + '</button>' +
+                '</div>' +
+              '</div>' +
+
+              // Sentence jump pills
+              '<div class="row" style="gap:6px;margin-bottom:14px;justify-content:center;">' +
+                activeDay.sentences.map((_, i) => (
+                  '<button type="button" class="shadow-sent-pill' + (i === safeIdx ? ' active' : '') + '" data-shadow-act="jump-sent" data-idx="' + i + '">第 ' + (i + 1) + ' 句</button>'
+                )).join('') +
+              '</div>' +
+
+              // Main Subtitle Display
+              '<div style="padding:14px 6px;min-height:110px;display:flex;flex-direction:column;justify-content:center;">' +
+                '<div class="shadow-sentence-en">' + highlightTargetWordsHtml(curSent.en, activeDay.words) + '</div>' +
+                (shadowUI.showZh
+                  ? '<div class="shadow-sentence-zh">' + escapeHtml(curSent.zh) + '</div>'
+                  : '') +
+              '</div>' +
+
+              // Live Speaking / Repeat-After-Me Pause Status Box
+              (shadowUI.phase === 'speaking'
+                ? '<div class="shadow-pause-box" style="background:rgba(59,130,246,0.18);border-color:rgba(147,197,253,0.5);">' +
+                    '<div class="between">' +
+                      '<strong style="color:#DBEAFE;font-size:15px;">🔊 老師示範朗讀中，仔細聽語調...</strong>' +
+                      '<span class="small" style="color:#BFDBFE;">唸完會自動停頓 ' + pausePreviewSec + ' 秒讓你跟唸</span>' +
+                    '</div>' +
+                  '</div>'
+                : shadowUI.phase === 'pausing'
+                ? '<div class="shadow-pause-box" id="shadowPauseBox">' +
+                    '<div class="between">' +
+                      '<strong style="color:#6EE7B7;font-size:16px;">🗣️ 換你大聲跟著唸出來！</strong>' +
+                      '<div class="row" style="gap:8px;">' +
+                        '<span class="mono" id="shadowPauseSecs" style="color:#FDE68A;font-weight:800;font-size:15px;">' + pausePreviewSec + ' 秒</span>' +
+                        '<button type="button" class="shadow-sent-pill active" data-shadow-act="skip-pause" style="min-height:32px;padding:4px 10px;font-size:12px;">⏭️ 唸完了，下一句</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="shadow-pause-bar-bg"><div class="shadow-pause-bar-fill" id="shadowPauseFill" style="width:100%;"></div></div>' +
+                  '</div>'
+                : '<div style="margin-top:12px;text-align:center;font-size:13px;color:#94A3B8;">💡 按下「▶ 逐句自動跟唸」，老師唸完這句會自動停頓 <strong>' + pausePreviewSec + ' 秒</strong> 讓你開口複誦，再接下一句！</div>') +
+
+              // Primary Playback Controls
+              '<div class="row" style="margin-top:16px;justify-content:center;gap:8px;">' +
+                (shadowUI.phase !== 'idle'
+                  ? '<button type="button" class="btn-primary" style="background:var(--rose);" data-shadow-act="stop">⏹ 暫停跟唸</button>'
+                  : '<button type="button" class="btn-primary" data-shadow-act="play-auto">▶ 逐句自動跟唸（含停頓）</button>') +
+                '<button type="button" class="shadow-sent-pill' + (shadowUI.loopMode ? ' active' : '') + '" data-shadow-act="toggle-loop" style="min-height:42px;">🔁 單句循環' + (shadowUI.loopMode ? '中' : '') + '</button>' +
+                '<button type="button" class="shadow-sent-pill' + (shadowUI.extraPause ? ' active' : '') + '" data-shadow-act="toggle-extra-pause" style="min-height:42px;">⏱️ 停頓加長' + (shadowUI.extraPause ? ' (1.5x)' : '') + '</button>' +
+              '</div>' +
+
+              // Step Controls
+              '<div class="row" style="margin-top:10px;justify-content:center;gap:8px;">' +
+                '<button type="button" class="shadow-sent-pill" data-shadow-act="prev-sent"' + (safeIdx <= 0 ? ' disabled style="opacity:0.4;"' : '') + '>◀ 上一句</button>' +
+                '<button type="button" class="shadow-sent-pill" data-shadow-act="play-single">🔊 只聽這一句</button>' +
+                '<button type="button" class="shadow-sent-pill" data-shadow-act="next-sent"' + (safeIdx >= activeDay.sentences.length - 1 ? ' disabled style="opacity:0.4;"' : '') + '>下一句 ▶</button>' +
+              '</div>' +
+            '</div>'
+          );
+
+          // 8. Optional Pronunciation Check & Complete Check-In Card
+          html.push(
+            '<div class="card">' +
+              '<div class="between">' +
+                '<div class="row" style="gap:8px;">' +
+                  '<button type="button" class="' + (shadowUI.pronChecking ? 'btn-primary' : 'btn-outline') + '" style="' + (shadowUI.pronChecking ? 'background:var(--rose);' : '') + '" data-shadow-act="check-pron">' +
+                    (shadowUI.pronChecking ? '⏹ 正在聆聽...（唸完自動評分）' : '🎙️ 幫我檢查這句發音（想測再按）') +
+                  '</button>' +
+                  '<span class="small">平常跟唸不會打斷你，想確認某句唸得準不準再按這裡</span>' +
+                '</div>' +
+                '<button type="button" class="' + (activeDay.completed ? 'btn-mint-soft' : 'btn-primary') + '" data-shadow-act="complete-day">' +
+                  (activeDay.completed ? '✅ 今日已打卡（點我再存一次單字）' : '✅ 完成今日影子練習（打勾＋存單字）') +
+                '</button>' +
+              '</div>' +
+              (shadowUI.pronInterim
+                ? '<div class="small" style="margin-top:10px;color:var(--mint);font-weight:700;">即時收音：' + escapeHtml(shadowUI.pronInterim) + '</div>'
+                : '') +
+              (shadowUI.pronError
+                ? '<div class="small" style="margin-top:10px;color:var(--rose);font-weight:700;">' + escapeHtml(shadowUI.pronError) + '</div>'
+                : '') +
+              (shadowUI.pronResult
+                ? '<div class="follow-feedback" style="margin-top:12px;">' +
+                    '<div style="font-weight:800;font-size:15px;">' + escapeHtml(shadowUI.pronResult.title) + '</div>' +
+                    '<div class="small" style="margin-top:4px;">' + escapeHtml(shadowUI.pronResult.detail) + '</div>' +
+                    '<div class="follow-words-wrap">' +
+                      shadowUI.pronResult.words.map((w) => (
+                        '<span class="' + (w.matched ? 'word-ok' : 'word-miss') + '" data-shadow-say="' + escapeHtml(w.text.replace(/[.,!?;:]/g, '')) + '" title="點我聽發音">' + escapeHtml(w.text) + '</span>'
+                      )).join(' ') +
+                    '</div>' +
+                  '</div>'
+                : '') +
+            '</div>'
+          );
+        }
+
+        root.innerHTML = html.join('');
+      }
+
+      // Shadowing Event Delegation
+      document.getElementById('shadowingRoot').addEventListener('click', (e) => {
+        const sayEl = e.target.closest('[data-shadow-say]');
+        if (sayEl) {
+          const w = sayEl.getAttribute('data-shadow-say');
+          if (w) {
+            ensureAudioUnlocked();
+            speak(w, 0.85);
+          }
+          return;
+        }
+
+        const btn = e.target.closest('[data-shadow-act]');
+        if (!btn) return;
+        const act = btn.getAttribute('data-shadow-act');
+        const week = getActiveShadowWeek();
+        const day = resolveSelectedShadowDay(week);
+
+        if (act === 'open-planner') {
+          openShadowPlannerModal(btn.getAttribute('data-default-week') || 'next');
+        } else if (act === 'toggle-cal') {
+          shadowUI.showCalendar = !shadowUI.showCalendar;
+          renderShadowing();
+        } else if (act === 'cal-prev') {
+          shadowUI.calMonth -= 1;
+          if (shadowUI.calMonth < 0) { shadowUI.calMonth = 11; shadowUI.calYear -= 1; }
+          renderShadowing();
+        } else if (act === 'cal-next') {
+          shadowUI.calMonth += 1;
+          if (shadowUI.calMonth > 11) { shadowUI.calMonth = 0; shadowUI.calYear += 1; }
+          renderShadowing();
+        } else if (act === 'switch-week') {
+          stopShadowingPlayback(true);
+          shadowUI.selectedWeekKey = btn.getAttribute('data-week') || 'current';
+          shadowUI.selectedDayDate = '';
+          shadowUI.currentIdx = 0;
+          shadowUI.pronResult = null;
+          renderShadowing();
+        } else if (act === 'select-day') {
+          stopShadowingPlayback(true);
+          shadowUI.selectedDayDate = btn.getAttribute('data-date') || '';
+          shadowUI.currentIdx = 0;
+          shadowUI.pronResult = null;
+          renderShadowing();
+        } else if (act === 'delete-week' && week) {
+          stopShadowingPlayback(true);
+          shadowingStore.weeks = shadowingStore.weeks.filter((w) => w.weekStart !== week.weekStart);
+          saveShadowingStore();
+          shadowUI.selectedDayDate = '';
+          showToast('已清除該週影子課表（打卡紀錄與單字庫均保留）');
+          renderShadowing();
+        } else if (act === 'regen-day' && week && day) {
+          generateDailyShadowingLesson(week, day);
+        } else if (act === 'set-speed') {
+          shadowUI.speed = Number(btn.getAttribute('data-speed')) || 0.88;
+          renderShadowing();
+        } else if (act === 'toggle-zh') {
+          shadowUI.showZh = !shadowUI.showZh;
+          renderShadowing();
+        } else if (act === 'toggle-extra-pause') {
+          shadowUI.extraPause = !shadowUI.extraPause;
+          showToast(shadowUI.extraPause ? '已開啟停頓加長（1.5 倍時間慢慢唸）' : '已恢復標準跟唸停頓時間');
+          renderShadowing();
+        } else if (act === 'toggle-loop') {
+          shadowUI.loopMode = !shadowUI.loopMode;
+          if (shadowUI.loopMode && day && day.sentences.length) {
+            playShadowingSentence(shadowUI.currentIdx, 'loop');
+          } else {
+            renderShadowing();
+          }
+        } else if (act === 'jump-sent') {
+          const i = Number(btn.getAttribute('data-idx')) || 0;
+          playShadowingSentence(i, shadowUI.loopMode ? 'loop' : 'single');
+        } else if (act === 'play-auto') {
+          shadowUI.loopMode = false;
+          playShadowingSentence(shadowUI.currentIdx, 'auto');
+        } else if (act === 'play-single') {
+          playShadowingSentence(shadowUI.currentIdx, 'single');
+        } else if (act === 'stop') {
+          stopShadowingPlayback();
+        } else if (act === 'skip-pause') {
+          if (typeof shadowPauseSkipFn === 'function') shadowPauseSkipFn();
+        } else if (act === 'prev-sent' && day && shadowUI.currentIdx > 0) {
+          playShadowingSentence(shadowUI.currentIdx - 1, shadowUI.loopMode ? 'loop' : 'single');
+        } else if (act === 'next-sent' && day && shadowUI.currentIdx < day.sentences.length - 1) {
+          playShadowingSentence(shadowUI.currentIdx + 1, shadowUI.loopMode ? 'loop' : 'single');
+        } else if (act === 'complete-day' && week && day) {
+          completeShadowingDay(week, day);
+        } else if (act === 'check-pron' && day && day.sentences[shadowUI.currentIdx]) {
+          if (shadowUI.pronChecking) {
+            if (activeRec) {
+              try { activeRec.stop(); } catch (_) {}
+            }
+            shadowUI.pronChecking = false;
+            renderShadowing();
+            return;
+          }
+          stopShadowingPlayback(true);
+          const targetSentence = day.sentences[shadowUI.currentIdx].en;
+          shadowUI.pronChecking = true;
+          shadowUI.pronInterim = '';
+          shadowUI.pronError = '';
+          shadowUI.pronResult = null;
+          renderShadowing();
+
+          listenEnglish(
+            (interim) => {
+              shadowUI.pronInterim = interim;
+              renderShadowing();
+            },
+            (finalSpoken) => {
+              shadowUI.pronChecking = false;
+              shadowUI.pronInterim = '';
+              shadowUI.pronResult = compareSpeech(targetSentence, finalSpoken);
+              renderShadowing();
+            },
+            (errMsg) => {
+              shadowUI.pronChecking = false;
+              shadowUI.pronError = errMsg || '語音辨識失敗，請再試一次';
+              renderShadowing();
+            },
+            () => {
+              if (shadowUI.pronChecking) {
+                shadowUI.pronChecking = false;
+                renderShadowing();
+              }
+            }
+          );
+        }
+      });
+
+      /* ===================== SHADOWING PLANNER MODAL ===================== */
+      const plannerState = {
+        targetWeek: 'next',
+        wordsPerDay: 4,
+        fileName: '',
+        fileMime: '',
+        fileBase64: '',
+        extractedWords: [],
+      };
+
+      function updatePlannerWeekPreview() {
+        const today = new Date();
+        const monday = plannerState.targetWeek === 'next' ? getNextWeekMonday(today) : getMondayOfWeek(today);
+        const friday = addDaysLocal(monday, 4);
+        const label = plannerState.targetWeek === 'next' ? '下週' : '本週';
+        document.getElementById('shadowPlanWeekPreview').textContent =
+          '排課範圍：' + label + ' 週一 ' + formatShortMD(monday) + ' ～ 週五 ' + formatShortMD(friday) + '（每天 ' + plannerState.wordsPerDay + ' 個單字，週末可補做未完成的日子）';
+      }
+
+      function renderPlannerExtractedList() {
+        const wrap = document.getElementById('shadowExtractedWrap');
+        const listEl = document.getElementById('shadowExtractedList');
+        const countEl = document.getElementById('shadowExtractedCountLabel');
+        if (!plannerState.extractedWords.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        countEl.textContent = '已擷取 ' + plannerState.extractedWords.length + ' 個單字（確認後將隨機排入週一～週五）';
+        listEl.innerHTML = plannerState.extractedWords
+          .map((w, idx) => (
+            '<span class="pill" style="background:#EFF6FF;color:var(--navy);border:1px solid #BFDBFE;gap:6px;">' +
+              '<strong>' + escapeHtml(w.word) + '</strong>' +
+              '<span class="small">' + escapeHtml(w.meaning || '') + '</span>' +
+              '<button type="button" data-remove-ex="' + idx + '" style="background:transparent;color:#64748B;font-size:12px;padding:0 2px;">✕</button>' +
+            '</span>'
+          ))
+          .join('');
+      }
+
+      function openShadowPlannerModal(defaultWeek) {
+        plannerState.targetWeek = defaultWeek === 'current' ? 'current' : 'next';
+        plannerState.fileName = '';
+        plannerState.fileMime = '';
+        plannerState.fileBase64 = '';
+        plannerState.extractedWords = [];
+        document.getElementById('shadowSelectedFileLabel').textContent = '尚未選擇檔案';
+        document.getElementById('shadowFileInput').value = '';
+        document.getElementById('shadowRawTextInput').value = '';
+        document.getElementById('shadowExtractStatus').textContent = '';
+        document.querySelectorAll('#shadowPlanTargetSeg [data-plan-week]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-plan-week') === plannerState.targetWeek);
+        });
+        document.querySelectorAll('#shadowPlanPerDaySeg [data-per-day]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-per-day')) === plannerState.wordsPerDay);
+        });
+        updatePlannerWeekPreview();
+        renderPlannerExtractedList();
+        document.getElementById('shadowingPlannerModal').classList.add('open');
+      }
+
+      function closeShadowPlannerModal() {
+        document.getElementById('shadowingPlannerModal').classList.remove('open');
+      }
+
+      document.getElementById('closeShadowPlannerBtn').addEventListener('click', closeShadowPlannerModal);
+      document.getElementById('shadowingPlannerModal').addEventListener('click', (e) => {
+        if (e.target.id === 'shadowingPlannerModal') closeShadowPlannerModal();
+      });
+
+      document.getElementById('shadowPlanTargetSeg').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-plan-week]');
+        if (!b) return;
+        plannerState.targetWeek = b.getAttribute('data-plan-week');
+        document.querySelectorAll('#shadowPlanTargetSeg [data-plan-week]').forEach((x) => {
+          x.classList.toggle('active', x === b);
+        });
+        updatePlannerWeekPreview();
+      });
+
+      document.getElementById('shadowPlanPerDaySeg').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-per-day]');
+        if (!b) return;
+        plannerState.wordsPerDay = Number(b.getAttribute('data-per-day')) || 4;
+        document.querySelectorAll('#shadowPlanPerDaySeg [data-per-day]').forEach((x) => {
+          x.classList.toggle('active', x === b);
+        });
+        updatePlannerWeekPreview();
+      });
+
+      document.getElementById('shadowPickFileBtn').addEventListener('click', () => {
+        document.getElementById('shadowFileInput').click();
+      });
+
+      document.getElementById('shadowFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024) {
+          showToast('檔案超過 15MB，請挑選較小的 PDF 或分頁上傳喔！');
+          return;
+        }
+        plannerState.fileName = file.name;
+        const lowerName = file.name.toLowerCase();
+        const isTextFile = file.type.startsWith('text/') || lowerName.endsWith('.txt') || lowerName.endsWith('.csv');
+
+        if (isTextFile) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            document.getElementById('shadowRawTextInput').value = String(reader.result || '').slice(0, 12000);
+            plannerState.fileBase64 = '';
+            plannerState.fileMime = '';
+            document.getElementById('shadowSelectedFileLabel').textContent = '已讀入文字檔：' + file.name;
+          };
+          reader.readAsText(file);
+        } else {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || '');
+            const idx = dataUrl.indexOf(',');
+            plannerState.fileBase64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+            plannerState.fileMime = file.type || (lowerName.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+            document.getElementById('shadowSelectedFileLabel').textContent = '已選取：' + file.name;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      document.getElementById('shadowExtractedList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-ex]');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-remove-ex'));
+        if (!isNaN(idx)) {
+          plannerState.extractedWords.splice(idx, 1);
+          renderPlannerExtractedList();
+        }
+      });
+
+      document.getElementById('shadowExtractBtn').addEventListener('click', async () => {
+        const rawText = document.getElementById('shadowRawTextInput').value.trim();
+        const statusEl = document.getElementById('shadowExtractStatus');
+        if (!plannerState.fileBase64 && !rawText) {
+          showToast('請先選擇 PDF / 照片檔，或在下方貼上英文單字喔！');
+          return;
+        }
+
+        const btn = document.getElementById('shadowExtractBtn');
+        btn.disabled = true;
+        statusEl.textContent = '正在讀取並整理單字表（PDF 約需 3～8 秒）...';
+
+        const sysPrompt =
+          '你是專為台灣高一學生整理英文單字表的助手。請從使用者提供的檔案（PDF／照片）或文字中，精準擷取「真實出現的英文單字或片語」，最多 40 個。\n' +
+          '嚴格鐵律：\n' +
+          '1. 絕對不可以自行憑空捏造檔案或文字中沒出現過的單字。\n' +
+          '2. 每個單字補上簡明音標（KK 或 IPA）、詞性縮寫、繁體中文解釋與一句超短生活例句。\n' +
+          '3. 只回傳純 JSON：{"words":[{"word":"英文單字","kkOrPhonetic":"/音標/","pos":"詞性","meaning":"繁體中文解釋","example":"短例句"}]}';
+
+        const userPrompt = rawText
+          ? '請擷取以下內容中的英文單字並整理成 JSON：\n' + rawText
+          : '請從這份檔案（' + (plannerState.fileName || '單字表') + '）中擷取所有英文單字並整理成 JSON。';
+
+        const inlinePayload = plannerState.fileBase64
+          ? { mimeType: plannerState.fileMime || 'application/pdf', data: plannerState.fileBase64 }
+          : null;
+
+        try {
+          const res = await callGeminiJSON(sysPrompt, userPrompt, inlinePayload, { fast: true, timeoutMs: 30000 });
+          const rawList = Array.isArray(res && res.words) ? res.words : [];
+          const seen = new Set();
+          const cleaned = [];
+          for (const item of rawList) {
+            if (!item || !item.word) continue;
+            const w = String(item.word).trim();
+            const k = w.toLowerCase();
+            if (!w || seen.has(k)) continue;
+            seen.add(k);
+            cleaned.push({
+              word: w,
+              kkOrPhonetic: String(item.kkOrPhonetic || ''),
+              pos: String(item.pos || ''),
+              meaning: String(item.meaning || ''),
+              example: String(item.example || ''),
+            });
+          }
+          if (!cleaned.length) {
+            statusEl.textContent = '沒有在內容中找到英文單字，請換一份檔案或直接貼上英文單字試試！';
+          } else {
+            plannerState.extractedWords = cleaned;
+            statusEl.textContent = '成功擷取 ' + cleaned.length + ' 個單字！';
+            renderPlannerExtractedList();
+          }
+        } catch (err) {
+          statusEl.textContent = '擷取失敗：' + (err.message || '請稍後再試');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('shadowConfirmPlanBtn').addEventListener('click', () => {
+        if (!plannerState.extractedWords.length) {
+          showToast('請先擷取至少一個單字喔！');
+          return;
+        }
+        const today = new Date();
+        const targetMonday = plannerState.targetWeek === 'next' ? getNextWeekMonday(today) : getMondayOfWeek(today);
+        const label = plannerState.fileName || ('手動貼上（' + plannerState.extractedWords.length + '字）');
+        const newWeek = buildWeekPlanFromWords(
+          plannerState.extractedWords,
+          targetMonday,
+          plannerState.wordsPerDay,
+          label
+        );
+        shadowingStore.weeks = shadowingStore.weeks.filter((w) => w.weekStart !== targetMonday);
+        shadowingStore.weeks.push(newWeek);
+        shadowingStore.weeks.sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+        saveShadowingStore();
+
+        shadowUI.selectedWeekKey = plannerState.targetWeek;
+        shadowUI.selectedDayDate = '';
+        shadowUI.currentIdx = 0;
+        closeShadowPlannerModal();
+        showToast('已排入 ' + (plannerState.targetWeek === 'next' ? '下週' : '本週') + ' 週一～週五課表（每天 ' + plannerState.wordsPerDay + ' 字）！');
+        renderShadowing();
+      });
+
       /* ===================== INIT ===================== */
+      pruneExpiredShadowingWeeks(true);
       syncDifficultyUI();
       syncTheaterVoiceToggleUI();
       syncApiBanner();

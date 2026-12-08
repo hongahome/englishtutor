@@ -1,8 +1,14 @@
-import { AppSettings, DifficultyLevel, VocabItem } from '../types/tutor';
+import {
+  AppSettings,
+  DifficultyLevel,
+  ShadowingStore,
+  VocabItem,
+} from '../types/tutor';
 
 const VOCAB_KEY = 'ai_english_tutor_vocab_v1';
 const SETTINGS_KEY = 'ai_english_tutor_settings_v1';
 const DIFFICULTY_KEY = 'ai_english_tutor_difficulty_v1';
+const SHADOWING_KEY = 'ai_english_tutor_shadowing_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultSpeed: 0.75,
@@ -122,5 +128,27 @@ export function saveDifficulty(level: DifficultyLevel): void {
     window.localStorage.setItem(DIFFICULTY_KEY, level);
   } catch {
     // Ignore
+  }
+}
+
+export function loadShadowingStore(): ShadowingStore {
+  try {
+    const raw = window.localStorage.getItem(SHADOWING_KEY);
+    if (!raw) return { weeks: {}, completedDates: [] };
+    const parsed = JSON.parse(raw) as Partial<ShadowingStore>;
+    return {
+      weeks: parsed.weeks && typeof parsed.weeks === 'object' ? parsed.weeks : {},
+      completedDates: Array.isArray(parsed.completedDates) ? parsed.completedDates : [],
+    };
+  } catch {
+    return { weeks: {}, completedDates: [] };
+  }
+}
+
+export function saveShadowingStore(store: ShadowingStore): void {
+  try {
+    window.localStorage.setItem(SHADOWING_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage errors
   }
 }

@@ -3,6 +3,7 @@ import {
   Backpack,
   BookOpen,
   Camera,
+  Headphones,
   MessageCircle,
   PenTool,
   Settings,
@@ -27,6 +28,7 @@ import { TopicChatModule } from './components/TopicChatModule';
 import { GrammarModule } from './components/GrammarModule';
 import { ArticleModule } from './components/ArticleModule';
 import { PhotoTranslateModule } from './components/PhotoTranslateModule';
+import { ShadowingModule } from './components/ShadowingModule';
 import { VocabBankModule } from './components/VocabBankModule';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
@@ -176,6 +178,7 @@ export default function App() {
     { id: 'grammar', label: '文法急救', mobileLabel: '文法', icon: PenTool },
     { id: 'article', label: '文章精讀', mobileLabel: '精讀', icon: BookOpen },
     { id: 'photo', label: '拍照翻譯', mobileLabel: '拍照', icon: Camera },
+    { id: 'shadowing', label: '影子練習', mobileLabel: '影子', icon: Headphones },
     {
       id: 'vocab',
       label: '我的單字庫',
@@ -344,6 +347,15 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'shadowing' && (
+          <ShadowingModule
+            difficulty={difficulty}
+            settings={settings}
+            onAutoSaveWords={handleAutoSaveWords}
+            onNotify={setToastMsg}
+          />
+        )}
+
         {activeTab === 'vocab' && (
           <VocabBankModule
             vocabList={vocabList}
@@ -356,12 +368,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile / iPad Portrait Fixed Bottom 5-Tab Bar */}
+      {/* Mobile / iPad Portrait Fixed Bottom 6-Tab Bar */}
       <nav
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md md:hidden pb-safe"
         aria-label="行動版分頁導覽"
       >
-        <div className="grid h-16 grid-cols-5 items-center">
+        <div className="grid h-16 grid-cols-6 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -375,7 +387,7 @@ export default function App() {
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[11px] leading-none whitespace-nowrap tabular-nums">
+                <span className="text-[10px] leading-none whitespace-nowrap tabular-nums">
                   {item.mobileLabel}
                   {typeof item.count === 'number' ? `(${item.count})` : ''}
                 </span>

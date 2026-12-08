@@ -130,7 +130,7 @@ function formatApiError(err: unknown): { status: number; message: string } {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '12mb' }));
+  app.use(express.json({ limit: '20mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -929,6 +929,181 @@ ${DIFFICULTY_GUIDANCE[levelKey]}
 
       const data = parseJsonResponse(response.text);
       res.json(data);
+    } catch (err) {
+      const formatted = formatApiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 5. Extract Vocabulary List from PDF / Image / Text for Weekly Shadowing Planner
+  app.post('/api/tutor/extract-vocab', async (req, res) => {
+    try {
+      const {
+        rawText = '',
+        fileBase64 = '',
+        mimeType = '',
+        difficulty = 'bridge',
+      } = req.body as {
+        rawText?: string;
+        fileBase64?: string;
+        mimeType?: string;
+        difficulty?: DifficultyKey;
+      };
+
+      const cleanedText = rawText.trim().slice(0, 12000);
+      const cleanedFile = fileBase64.replace(/^data:[^;]+;base64,/, '').trim();
+      if (!cleanedText && !cleanedFile) {
+        res.status(400).json({ error: '請先上傳單字 PDF／圖片，或貼上單字清單喔！' });
+        return;
+      }
+
+      const levelKey: DifficultyKey =
+        difficulty === 'foundation' || difficulty === 'challenge' ? difficulty : 'bridge';
+
+      const systemInstruction = `你是台灣高一學生的「英文單字整理助手」。請從使用者提供的 PDF 檔案、照片或文字清單中，擷取出所有值得練習的英文單字與片語。
+${DIFFICULTY_GUIDANCE[levelKey]}
+
+規則：
+1. 【嚴禁編造】只能擷取檔案或文字中實際出現的英文單字／片語，絕對不可自己憑空發明清單裡沒有的字！
+2. 去除重複字、頁碼、純數字或無意義標題；最多整理前 50 個重點英文單字／片語。
+3. 幫每個字補齊音標（kkOrPhonetic）、詞性（pos）、簡潔精準的台灣繁體中文意思（meaning，若檔案原本有中文就參考原中文）、以及 1 句超短自然例句（example）。
+4. 嚴格依照 JSON Schema 回傳。`;
+
+      const parts: Array<
+        { text: string } | { inlineData: { mimeType: string; data: string } }
+      > = [];
+      if (cleanedFile) {
+        const safeMime =
+          mimeType === 'application/pdf' || mimeType.startsWith('image/')
+            ? mimeType
+            : 'application/pdf';
+        parts.push({
+          inlineData: {
+            mimeType: safeMime,
+            data: cleanedFile,
+          },
+        });
+      }
+      parts.push({
+        text: cleanedText
+          ? `請從以下內容擷取所有英文單字並補齊台灣繁體中文意思與音標：\n\n${cleanedText}`
+          : '請讀取這份檔案中的所有英文單字與片語，整理成單字清單並補齊音標與台灣繁體中文意思。',
+      });
+
+      const ai = getAiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: { parts },
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              sourceTitle: { type: Type.STRING },
+              words: {
+                type: Type.ARRAY,
+                items: vocabItemSchema,
+              },
+            },
+            required: ['words'],
+          },
+        },
+      });
+
+      const data = parseJsonResponse<{
+        sourceTitle?: string;
+        words?: unknown[];
+      }>(response.text);
+      res.json({
+        sourceTitle: data.sourceTitle || '',
+        words: Array.isArray(data.words) ? data.words : [],
+      });
+    } catch (err) {
+      const formatted = formatApiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // 6. Generate Daily Short Shadowing Lesson (3–4 rhythmic sentences using today's target words)
+  app.post('/api/tutor/shadowing-lesson', async (req, res) => {
+    try {
+      const { words = [], difficulty = 'bridge' } = req.body as {
+        words?: { word: string; meaning?: string }[];
+        difficulty?: DifficultyKey;
+      };
+
+      const targetList = (Array.isArray(words) ? words : [])
+        .map((w) => ({
+          word: String(w?.word || '').trim(),
+          meaning: String(w?.meaning || '').trim(),
+        }))
+        .filter((w) => w.word)
+        .slice(0, 8);
+
+      if (!targetList.length) {
+        res.status(400).json({ error: '今天還沒有分配到單字喔，請先安排本週課程！' });
+        return;
+      }
+
+      const levelKey: DifficultyKey =
+        difficulty === 'foundation' || difficulty === 'challenge' ? difficulty : 'bridge';
+
+      const wordPrompt = targetList
+        .map((w) => (w.meaning ? `${w.word}（${w.meaning}）` : w.word))
+        .join('、');
+
+      const systemInstruction = `你是台灣高一學生的「英文影子跟讀（Shadowing）編劇私教」。請用今日指定的少數幾個單字，寫一段超自然、節奏順口、非常適合「一句一句跟著唸」的簡短生活英文小段落。
+${DIFFICULTY_GUIDANCE[levelKey]}
+
+核心規範：
+1. 整段嚴格控制在 **3～4 句短句**，每句長度 **6～12 個英文單字**（太長小孩跟唸會喘不過氣！）。
+2. 今日指定單字【必須全部自然用進去】，可以自然變化時態或複數，讓學生在真實生活情境中記住這些字（例如校園、朋友聊天、遊戲、美食或日常小故事）。
+3. 語氣像真實的日常美式口語（可用自然縮寫 I'm, don't, it's），讀起來順口有節奏感。
+4. 每句都附上自然流暢的台灣繁體中文翻譯（zh）以及這句有用到的今日目標單字陣列（targetWords）。`;
+
+      const ai = getAiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: `請用以下今日單字編寫 3～4 句適合一句一句跟唸的短篇影子練習：${wordPrompt}`,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              titleZh: { type: Type.STRING },
+              sentences: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    en: { type: Type.STRING },
+                    zh: { type: Type.STRING },
+                    targetWords: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                  },
+                  required: ['en', 'zh', 'targetWords'],
+                },
+              },
+            },
+            required: ['titleZh', 'sentences'],
+          },
+        },
+      });
+
+      const data = parseJsonResponse<{
+        titleZh?: string;
+        sentences?: unknown[];
+      }>(response.text);
+      res.json({
+        titleZh: data.titleZh || '今日影子練習短文',
+        sentences: Array.isArray(data.sentences) ? data.sentences : [],
+      });
     } catch (err) {
       const formatted = formatApiError(err);
       res.status(formatted.status).json({ error: formatted.message });
