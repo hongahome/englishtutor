@@ -23,6 +23,7 @@ import {
 } from '../types/tutor';
 import { requestTutorChat } from '../utils/api';
 import {
+  SpeechLangMode,
   SpeechRecognitionLike,
   speakEnglish,
   startEnglishRecognition,
@@ -104,6 +105,7 @@ export function TopicChatModule({
 
   // Speaking / Microphone state
   const [listening, setListening] = useState(false);
+  const [speechLang, setSpeechLang] = useState<SpeechLangMode>('en');
   const [micHint, setMicHint] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
@@ -293,23 +295,26 @@ export function TopicChatModule({
     setErrorMsg(null);
     setListening(true);
 
-    recognitionRef.current = startEnglishRecognition({
-      onInterim: (transcript) => {
-        setInputText(transcript);
+    recognitionRef.current = startEnglishRecognition(
+      {
+        onInterim: (transcript) => {
+          setInputText(transcript);
+        },
+        onFinal: (transcript) => {
+          setInputText(transcript);
+          if (autoSubmit && transcript.trim()) {
+            void handleSendMessage(transcript.trim());
+          }
+        },
+        onError: (msg) => {
+          setMicHint(msg);
+        },
+        onEnd: () => {
+          setListening(false);
+        },
       },
-      onFinal: (transcript) => {
-        setInputText(transcript);
-        if (autoSubmit && transcript.trim()) {
-          void handleSendMessage(transcript.trim());
-        }
-      },
-      onError: (msg) => {
-        setMicHint(msg);
-      },
-      onEnd: () => {
-        setListening(false);
-      },
-    });
+      speechLang
+    );
   };
 
   const toggleTranslation = (id: string) => {
@@ -551,6 +556,33 @@ export function TopicChatModule({
             {/* Zero-Pressure Giant Circular Mic Interaction Zone */}
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center">
               <div className="flex flex-col items-center">
+                <div className="mb-4 inline-flex rounded-xl bg-[#EEF2F7] p-1">
+                  <button
+                    type="button"
+                    disabled={listening}
+                    onClick={() => setSpeechLang('en')}
+                    className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      speechLang === 'en'
+                        ? 'bg-white text-[#102342] shadow-xs'
+                        : 'text-[#526580] hover:text-[#102342]'
+                    }`}
+                  >
+                    🇺🇸 純英文練口說
+                  </button>
+                  <button
+                    type="button"
+                    disabled={listening}
+                    onClick={() => setSpeechLang('bilingual')}
+                    className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                      speechLang === 'bilingual'
+                        ? 'bg-[#102342] text-white shadow-xs'
+                        : 'text-[#526580] hover:text-[#102342]'
+                    }`}
+                  >
+                    🇹🇼 中英夾雜（AI 聽懂）
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   disabled={loading}
@@ -569,10 +601,18 @@ export function TopicChatModule({
                 </button>
 
                 <div className="mt-4 text-base font-bold text-[#102342]">
-                  {listening ? '正在聽你說英文⋯（講完自動送出，或再點停止）' : '點擊說英文'}
+                  {listening
+                    ? speechLang === 'bilingual'
+                      ? '正在聽你說（可中英夾雜）⋯（講完自動送出，或再點停止）'
+                      : '正在聽你說英文⋯（講完自動送出，或再點停止）'
+                    : speechLang === 'bilingual'
+                      ? '點擊開口講（可中英夾雜）'
+                      : '點擊說英文'}
                 </div>
                 <p className="mt-1 text-sm text-[#526580]">
-                  文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！
+                  {speechLang === 'bilingual'
+                    ? '忘記單字就夾中文沒關係！學姊會自然接話並在建議區教你那個詞的英文喔。'
+                    : '文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！'}
                 </p>
 
                 {listening && inputText && (
@@ -797,6 +837,40 @@ export function TopicChatModule({
               </div>
             )}
 
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl bg-[#EEF2F7] p-1">
+                <button
+                  type="button"
+                  disabled={listening}
+                  onClick={() => setSpeechLang('en')}
+                  className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    speechLang === 'en'
+                      ? 'bg-white text-[#102342] shadow-xs'
+                      : 'text-[#526580] hover:text-[#102342]'
+                  }`}
+                >
+                  🇺🇸 純英文
+                </button>
+                <button
+                  type="button"
+                  disabled={listening}
+                  onClick={() => setSpeechLang('bilingual')}
+                  className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    speechLang === 'bilingual'
+                      ? 'bg-[#102342] text-white shadow-xs'
+                      : 'text-[#526580] hover:text-[#102342]'
+                  }`}
+                >
+                  🇹🇼 中英夾雜（AI 聽懂）
+                </button>
+              </div>
+              <span className="text-xs text-[#64748B]">
+                {speechLang === 'bilingual'
+                  ? '忘記英文詞就直接講中文，學姊會接話並教你英文說法'
+                  : '使用免費裝置內建英文收音'}
+              </span>
+            </div>
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -810,18 +884,20 @@ export function TopicChatModule({
                 className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   listening
                     ? 'bg-rose-600 text-white hover:bg-rose-700'
-                    : 'bg-[#EEF3F9] text-[#102342] hover:bg-[#E1EAF5]'
+                    : speechLang === 'bilingual'
+                      ? 'bg-indigo-50 text-[#102342] hover:bg-indigo-100'
+                      : 'bg-[#EEF3F9] text-[#102342] hover:bg-[#E1EAF5]'
                 }`}
               >
                 {listening ? (
                   <>
                     <MicOff className="h-4 w-4" />
-                    <span>停止語音</span>
+                    <span>停止收音</span>
                   </>
                 ) : (
                   <>
                     <Mic className="h-4 w-4 text-emerald-600" />
-                    <span>語音說英文</span>
+                    <span>{speechLang === 'bilingual' ? '中英夾雜說' : '語音說英文'}</span>
                   </>
                 )}
               </button>
@@ -832,7 +908,9 @@ export function TopicChatModule({
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={
                   listening
-                    ? '正在辨識英文語音...'
+                    ? speechLang === 'bilingual'
+                      ? '正在辨識中英夾雜語音...'
+                      : '正在辨識英文語音...'
                     : '輸入簡單英文回覆（忘記單字夾雜一點中文也沒關係）...'
                 }
                 className="min-h-[48px] flex-1 rounded-xl border border-[#D4DFEC] bg-[#FAFBFD] px-4 text-base text-[#102342] placeholder:text-[#7A8DA8] focus:border-emerald-500 focus:bg-white focus:outline-none"

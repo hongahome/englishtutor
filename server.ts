@@ -427,9 +427,14 @@ async function startServer() {
   // 0c. Universal Mobile Microphone Audio Transcription (iPhone Safari/Chrome & Android)
   app.post('/api/tutor/transcribe', async (req, res) => {
     try {
-      const { audioBase64 = '', mimeType = 'audio/mp4' } = req.body as {
+      const {
+        audioBase64 = '',
+        mimeType = 'audio/mp4',
+        mode = 'en',
+      } = req.body as {
         audioBase64?: string;
         mimeType?: string;
+        mode?: 'en' | 'bilingual';
       };
       const cleanedAudio = audioBase64.replace(/^data:[^;]+;base64,/, '').trim();
       if (!cleanedAudio) {
@@ -440,7 +445,9 @@ async function startServer() {
       const cleanMime = String(mimeType || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
       const ai = getAiClient();
       const prompt =
-        'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, timestamps, labels, or explanations. If the audio is silent or unintelligible, return an empty string.';
+        mode === 'bilingual'
+          ? 'Transcribe this spoken audio accurately into plain text, preserving both Traditional Chinese (Taiwanese Mandarin) and English words naturally as spoken (code-switching allowed, e.g. "I like 珍珠奶茶"). Do not translate, do not add quotes, labels, timestamps, or explanations. If the audio is silent or unintelligible, return an empty string.'
+          : 'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, timestamps, labels, or explanations. If the audio is silent or unintelligible, return an empty string.';
 
       let text = '';
       try {
@@ -511,9 +518,9 @@ async function startServer() {
 2. 請像真人在聊天一樣，自然使用美式日常縮寫（I'm, you're, don't, that's, wanna, kinda）與生活情緒反應（像 "Oh nice!", "Wait, really?", "Haha no way!", "Ooh I love that!", "Aw, I feel you."），聽起來就像真的朋友在回應他！
 3. ${DIFFICULTY_GUIDANCE[levelKey]}
 4. ${sentenceRule}
-5. 【動態跟隨程度】：觀察學生剛才打／說的英文程度。即使文法有錯、字數很少或夾雜中文，都千萬不要潑冷水！先自然接他的話題聊下去，再把更道地的講法用 1～2 句台灣高中生秒懂的白話口吻寫在 coachTip 裡溫柔分享（嚴禁艱深文法術語）。
+5. 【中英夾雜即時救火隊長】：觀察學生剛才打／說的內容。如果學生文法有錯、字數很少、全講中文、或英文裡夾雜中文（例如「我剛剛去買 珍珠奶茶」或「I wanna go to 夜市」），千萬不要說聽不懂或潑冷水！先自然用簡單英文接他的話題聊下去（englishReply），並在 coachTip 裡當他的即時救火隊長：溫柔把剛才他提到的中文詞彙翻成道地英文並給 1 句超短示範句（例如：『你剛才說的「珍珠奶茶」英文可以講 bubble tea！下次試試說："I bought bubble tea!" 💪』），同時把那個翻出來的實用英文詞放進 vocabList 讓他收進單字庫！
 6. 全部中文一律使用自然親切的「台灣繁體中文」。
-7. 從這次對話中挑出 2～4 個最實用、高一生值得收進口袋的單字或口語片語放入 vocabList。
+7. 從這次對話中挑出 2～4 個最實用、高一生值得收進口袋的單字或口語片語放入 vocabList（若有幫學生把中文翻成英文，務必優先放入 vocabList）。
 8. 嚴格依照 JSON Schema 回傳。`;
 
       const trimmedHistory = Array.isArray(messages) ? messages.slice(-10) : [];

@@ -887,10 +887,19 @@
       <!-- Mode A: Standard Chatroom -->
       <div id="chatModeView" class="chat-box">
         <div class="chat-feed" id="chatFeed"></div>
-        <div class="chat-composer">
-          <button class="btn-soft" id="chatMicBtn" type="button">🎙️ 語音說英文</button>
-          <input class="input" id="chatInput" placeholder="輸入簡單英文回覆（忘記單字夾雜中文也沒關係）..." />
-          <button class="btn-primary" id="chatSendBtn" type="button">送出</button>
+        <div class="chat-composer" style="flex-direction: column; align-items: stretch; gap: 8px;">
+          <div class="between" style="gap: 8px;">
+            <div class="segmented" id="chatSpeechLangSeg">
+              <button class="seg-btn active" type="button" data-speech-lang="en">🇺🇸 純英文</button>
+              <button class="seg-btn" type="button" data-speech-lang="bilingual">🇹🇼 中英夾雜（AI 聽懂）</button>
+            </div>
+            <span class="small" id="chatSpeechLangHint">使用免費內建英文收音</span>
+          </div>
+          <div class="row" style="width: 100%; gap: 8px;">
+            <button class="btn-soft" id="chatMicBtn" type="button">🎙️ 語音說英文</button>
+            <input class="input" id="chatInput" placeholder="輸入簡單英文回覆（忘記單字夾雜中文也沒關係）..." style="flex: 1; min-width: 170px;" />
+            <button class="btn-primary" id="chatSendBtn" type="button">送出</button>
+          </div>
         </div>
       </div>
 
@@ -923,12 +932,16 @@
           </div>
 
           <div class="card big-mic-wrap">
+            <div class="segmented" id="theaterSpeechLangSeg" style="margin-bottom: 12px;">
+              <button class="seg-btn active" type="button" data-speech-lang="en">🇺🇸 純英文練口說</button>
+              <button class="seg-btn" type="button" data-speech-lang="bilingual">🇹🇼 中英夾雜（AI 聽懂）</button>
+            </div>
             <button class="big-mic-btn" id="theaterMicBtn" type="button" aria-label="點擊說英文">🎙️</button>
             <div style="margin-top: 10px; font-size: 16px; font-weight: 800;" id="theaterMicLabel">點擊說英文</div>
-            <div class="small theater-mic-subhint" style="margin-top: 4px;">文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！</div>
+            <div class="small theater-mic-subhint" id="theaterMicSubhint" style="margin-top: 4px;">文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！</div>
             <div id="theaterInterimBox" class="small hidden" style="margin-top: 8px; font-weight: 700; color: var(--navy);"></div>
             <div class="row" style="width: 100%; max-width: 520px; margin-top: 12px;">
-              <input class="input" id="theaterTextInput" placeholder="不方便講話時，也可以直接打英文回覆..." style="flex: 1;" />
+              <input class="input" id="theaterTextInput" placeholder="不方便講話時，也可以直接打英文或中英夾雜回覆..." style="flex: 1;" />
               <button class="btn-navy" id="theaterTextSendBtn" type="button">送出</button>
             </div>
           </div>
@@ -1168,7 +1181,7 @@
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <div class="between" style="margin-bottom: 14px;">
-        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定 <span class="mono small" style="margin-left: 6px; color: var(--mint);">v41</span></div>
+        <div style="font-size: 19px; font-weight: 800;">⚙️ Gemini API 與學習設定 <span class="mono small" style="margin-left: 6px; color: var(--mint);">v42</span></div>
         <button class="btn-soft" id="closeSettingsBtn">關閉</button>
       </div>
 
@@ -1239,6 +1252,7 @@
       const LS_AUTO = 'ipad_tutor_auto_vocab_v1';
       const LS_VOCAB = 'ipad_tutor_vocab_v1';
       const LS_SHADOWING = 'ipad_tutor_shadowing_v1';
+      const LS_CHAT_SPEECH_LANG = 'ipad_tutor_chat_lang_v1';
 
       const DIFF_LABELS = {
         foundation: '基礎打底（國中小核心字＋超短句）',
@@ -1284,6 +1298,7 @@
         loadingChat: false,
         theaterSpeed: 0.75,
         theaterShowZh: true,
+        chatSpeechLang: localStorage.getItem(LS_CHAT_SPEECH_LANG) === 'bilingual' ? 'bilingual' : 'en',
         vocabFilter: 'all',
         vocabSearch: '',
         vocab: loadVocab(),
@@ -2175,10 +2190,14 @@
         });
       }
 
-      async function callGeminiTranscribe(base64Audio, rawMimeType) {
+      async function callGeminiTranscribe(base64Audio, rawMimeType, langMode) {
         if (!state.apiKey) {
-          throw new Error('請先點右上角「設定 API Key」，手機語音辨識才能運作喔！');
+          throw new Error('請先點右上角「設定 API Key」，中英夾雜雙語聽寫才能運作喔！');
         }
+        const promptText =
+          langMode === 'bilingual'
+            ? 'Transcribe this spoken audio accurately into plain text, preserving both Traditional Chinese (Taiwanese Mandarin) and English words naturally as spoken (code-switching allowed, e.g. "I like 珍珠奶茶"). Do not translate, do not add quotes, labels, timestamps, or explanations. If the audio is silent or unintelligible, reply with an empty string.'
+            : 'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, timestamps, labels, or explanations. If the audio is silent or unintelligible, reply with an empty string.';
         const cleanMime = String(rawMimeType || '')
           .split(';')[0]
           .trim() || (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') ? 'audio/mp4' : 'audio/webm');
@@ -2201,7 +2220,7 @@
                 role: 'user',
                 parts: [
                   {
-                    text: 'Transcribe the spoken English in this audio accurately into plain English text only. Do not add quotes, labels, timestamps, or explanations. If the audio is silent or unintelligible, reply with an empty string.',
+                    text: promptText,
                   },
                   {
                     inlineData: {
@@ -2250,7 +2269,8 @@
         throw new Error(lastErr);
       }
 
-      function listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd) {
+      function listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, langMode) {
+        const isBilingual = langMode === 'bilingual';
         stopSpeak();
         if (activeRec) {
           try { activeRec.abort(); } catch (_) {}
@@ -2382,10 +2402,10 @@
                 finishAll();
                 return;
               }
-              if (onInterim) onInterim('✨ 正在辨識你剛剛說的英文...');
+              if (onInterim) onInterim(isBilingual ? '✨ 正在辨識中英夾雜語音...' : '✨ 正在辨識你剛剛說的英文...');
               try {
                 const b64 = await blobToBase64(blob);
-                const text = await callGeminiTranscribe(b64, recordedMime);
+                const text = await callGeminiTranscribe(b64, recordedMime, langMode);
                 if (aborted) {
                   finishAll();
                   return;
@@ -2394,7 +2414,7 @@
                   ensureAudioUnlocked();
                   onFinal(text);
                 } else {
-                  onErr('沒有聽清楚英文內容，靠近麥克風再試一次吧！');
+                  onErr(isBilingual ? '沒有聽清楚內容，靠近麥克風再試一次吧！' : '沒有聽清楚英文內容，靠近麥克風再試一次吧！');
                 }
               } catch (err) {
                 if (!aborted) {
@@ -2406,7 +2426,13 @@
             };
 
             recorder.start(250);
-            if (onInterim) onInterim('🎙️ 正在聽你說英文⋯（說完停頓 1.5 秒自動送出，或再點一下停止）');
+            if (onInterim) {
+              onInterim(
+                isBilingual
+                  ? '🎙️ 正在聽你說（可中英夾雜）⋯（停頓 1.5 秒自動送出，或再點一下停止）'
+                  : '🎙️ 正在聽你說英文⋯（說完停頓 1.5 秒自動送出，或再點一下停止）'
+              );
+            }
 
             // Auto-stop after 1.5s of silence once speech is detected (hands-free on phones!)
             try {
@@ -2467,16 +2493,23 @@
         return controller;
       }
 
-      function listenEnglish(onInterim, onFinal, onErr, onEnd) {
+      function listenEnglish(onInterim, onFinal, onErr, onEnd, langMode) {
         const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
         const canRecordFallback = supportsMediaRecorderMic() && Boolean(state.apiKey);
+        const isBilingual = langMode === 'bilingual';
 
-        // Option A: Always prefer FREE built-in device speech recognition first (iPhone Safari, Android Chrome, iPad, Desktop).
+        // In bilingual (中英夾雜) mode, prefer Gemini bilingual recorder for true mixed Mandarin+English code-switching;
+        // if offline / no API key / no MediaRecorder, fall back gracefully to built-in zh-TW SpeechRecognition.
+        if (isBilingual && canRecordFallback) {
+          return listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, 'bilingual');
+        }
+
+        // Option A (English mode): Always prefer FREE built-in device speech recognition first (iPhone Safari, Android Chrome, iPad, Desktop).
         // Only fall back to MediaRecorder + Gemini transcription when the browser has no SpeechRecognition (e.g., iPhone Chrome)
         // or if built-in recognition errors/fails immediately.
         if (!Rec || forceRecorderFallback) {
           if (canRecordFallback) {
-            return listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+            return listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, langMode);
           }
           if (!Rec) {
             onErr('此瀏覽器目前不支援內建語音辨識（iPhone 請改用 Safari，或設定 API Key 開啟備援收音），也可以直接打字輸入喔！');
@@ -2498,7 +2531,7 @@
         }
 
         const rec = new Rec();
-        rec.lang = 'en-US';
+        rec.lang = isBilingual ? 'zh-TW' : 'en-US';
         rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
@@ -2575,7 +2608,7 @@
             switchedToRecorder = true;
             forceRecorderFallback = true;
             activeRec = null;
-            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, langMode);
             return;
           }
           if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
@@ -2597,14 +2630,14 @@
           // iOS PWA / Safari silent immediate-end bug -> automatically rescue with MediaRecorder
           if (!out && !hadErr && elapsedMs < 450 && canRecordFallback) {
             forceRecorderFallback = true;
-            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+            listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, langMode);
             return;
           }
           if (out && !reported) {
             reported = true;
             onFinal(out);
           } else if (!out && !hadErr) {
-            onErr('沒有偵測到英文語音，再試一次吧！');
+            onErr(isBilingual ? '沒有偵測到語音，再試一次吧！' : '沒有偵測到英文語音，再試一次吧！');
           }
           if (onEnd) onEnd();
         };
@@ -2619,7 +2652,7 @@
             if (activeRec === wrapper) activeRec = null;
             if (canRecordFallback) {
               forceRecorderFallback = true;
-              listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd);
+              listenWithGeminiRecorder(onInterim, onFinal, onErr, onEnd, langMode);
               return;
             }
             onErr('無法啟動麥克風，請稍後再試或改用打字。');
@@ -3102,8 +3135,8 @@
           (isTheater
             ? '現在是「電視字幕口說模式」，englishReply 嚴格限制 1~2 句超短口語（每句≤10字），接話並拋出 1 個好接的小問題。'
             : 'englishReply 嚴格限制 1~3 句自然短句（每句≤12字），絕不長篇大論！') + '\n' +
-          '若有文法小錯不要批評，溫柔把更自然講法用 1 句白話寫在 coachTip。\n' +
-          '只回傳純 JSON：{"englishReply":"","chineseTranslation":"","coachTip":"","vocabList":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}，vocabList 挑 2~3 個核心字，中文用台灣繁體中文。';
+          '【中英夾雜即時救火隊長】：如果學生全講中文、或英文裡夾雜中文（例如「我昨天去 夜市」或「I ate 地瓜球」），千萬不要說聽不懂或潑冷水！先自然用簡單英文接他的話題聊下去，並在 coachTip 裡溫柔把那個中文詞翻成道地英文＋給 1 句超短示範句（例如：『你剛才說的「地瓜球」英文可以講 sweet potato balls！下次試試說："I ate sweet potato balls!" 💪』），同時把這個翻出來的實用英文詞放進 vocabList！若有文法小錯也溫柔把更自然講法寫在 coachTip。\n' +
+          '只回傳純 JSON：{"englishReply":"","chineseTranslation":"","coachTip":"","vocabList":[{"word":"","kkOrPhonetic":"","pos":"","meaning":"","example":""}]}，vocabList 挑 2~3 個核心字（若有幫學生把中文翻成英文，務必放進 vocabList），中文用台灣繁體中文。';
 
         const recent = state.messages.slice(isTheater ? -6 : -8).map((m) => (m.role === 'user' ? '學生: ' : '私教: ') + m.text).join('\n');
         const userPrompt = startTopicPrompt
@@ -3733,6 +3766,48 @@
         if (e.key === 'Enter') document.getElementById('chatSendBtn').click();
       });
 
+      function syncChatSpeechLangUI() {
+        const isBi = state.chatSpeechLang === 'bilingual';
+        document.querySelectorAll('[data-speech-lang]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-speech-lang') === state.chatSpeechLang);
+        });
+        const chatBtn = document.getElementById('chatMicBtn');
+        if (chatBtn && !activeRec) {
+          chatBtn.textContent = isBi ? '🎙️ 中英夾雜說' : '🎙️ 語音說英文';
+        }
+        const chatHint = document.getElementById('chatSpeechLangHint');
+        if (chatHint) {
+          chatHint.textContent = isBi
+            ? '忘記單字就講中文，AI 聽得懂還會教你英文說法！'
+            : '使用免費內建英文收音';
+        }
+        const thLbl = document.getElementById('theaterMicLabel');
+        if (thLbl && !activeRec) {
+          thLbl.textContent = isBi ? '點擊開口講（可中英夾雜）' : '點擊說英文';
+        }
+        const thSub = document.getElementById('theaterMicSubhint');
+        if (thSub) {
+          thSub.textContent = isBi
+            ? '忘記單字直接夾中文沒關係！學姊會接話並在旁邊教你那個詞的英文喔！'
+            : '文法有錯或講得斷斷續續都完全沒關係，勇敢開口我就聽得懂！';
+        }
+      }
+
+      document.querySelectorAll('[data-speech-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (activeRec) return;
+          const val = btn.getAttribute('data-speech-lang') === 'bilingual' ? 'bilingual' : 'en';
+          state.chatSpeechLang = val;
+          localStorage.setItem(LS_CHAT_SPEECH_LANG, val);
+          syncChatSpeechLangUI();
+          showToast(
+            val === 'bilingual'
+              ? '已切換：🇹🇼 中英夾雜（AI 雙語聽寫＋即時教單字）'
+              : '已切換：🇺🇸 純英文（免費內建收音）'
+          );
+        });
+      });
+
       document.getElementById('chatMicBtn').addEventListener('click', () => {
         const btn = document.getElementById('chatMicBtn');
         if (activeRec) { activeRec.stop(); return; }
@@ -3742,7 +3817,11 @@
           (t) => { document.getElementById('chatInput').value = t; },
           (t) => { document.getElementById('chatInput').value = t; },
           (err) => showToast(err),
-          () => { btn.textContent = '🎙️ 語音說英文'; btn.className = 'btn-soft'; }
+          () => {
+            btn.className = 'btn-soft';
+            syncChatSpeechLangUI();
+          },
+          state.chatSpeechLang
         );
       });
 
@@ -3780,8 +3859,11 @@
         const lbl = document.getElementById('theaterMicLabel');
         const interim = document.getElementById('theaterInterimBox');
         if (activeRec) { activeRec.stop(); return; }
+        const isBi = state.chatSpeechLang === 'bilingual';
         btn.classList.add('recording');
-        lbl.textContent = '正在聽你說英文⋯（停頓 1 秒自動送出，或再點一下立即送）';
+        lbl.textContent = isBi
+          ? '正在聽你說（可中英夾雜）⋯（停頓 1.5 秒自動送出，或再點立即送）'
+          : '正在聽你說英文⋯（停頓 1 秒自動送出，或再點一下立即送）';
         interim.classList.remove('hidden');
         interim.textContent = '';
         listenEnglish(
@@ -3790,9 +3872,10 @@
           (err) => showToast(err),
           () => {
             btn.classList.remove('recording');
-            lbl.textContent = '點擊說英文';
             interim.classList.add('hidden');
-          }
+            syncChatSpeechLangUI();
+          },
+          state.chatSpeechLang
         );
       });
 
@@ -5243,6 +5326,7 @@
       pruneExpiredShadowingWeeks(true);
       syncDifficultyUI();
       syncTheaterVoiceToggleUI();
+      syncChatSpeechLangUI();
       syncApiBanner();
       updateVocabBadges();
       renderChatFeed();

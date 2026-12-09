@@ -125,6 +125,7 @@ export async function requestTtsAudioStream(
 export function requestAudioTranscribe(params: {
   audioBase64: string;
   mimeType: string;
+  mode?: 'en' | 'bilingual';
 }): Promise<{ text: string }> {
   return postJson<{ text: string }>('/api/tutor/transcribe', params);
 }

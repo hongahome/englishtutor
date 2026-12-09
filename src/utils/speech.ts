@@ -771,8 +771,11 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+export type SpeechLangMode = 'en' | 'bilingual';
+
 function startMediaRecorderRecognition(
-  callbacks: ListenCallbacks
+  callbacks: ListenCallbacks,
+  langMode: SpeechLangMode = 'en'
 ): SpeechRecognitionLike | null {
   if (!supportsMediaRecorderMic()) {
     callbacks.onError(
@@ -920,12 +923,17 @@ function startMediaRecorderRecognition(
           finishAll();
           return;
         }
-        callbacks.onInterim?.('✨ 正在辨識你剛剛說的英文...');
+        callbacks.onInterim?.(
+          langMode === 'bilingual'
+            ? '✨ 正在辨識中英夾雜語音...'
+            : '✨ 正在辨識你剛剛說的英文...'
+        );
         try {
           const audioBase64 = await blobToBase64(blob);
           const { text } = await requestAudioTranscribe({
             audioBase64,
             mimeType: recordedMime,
+            mode: langMode,
           });
           if (aborted) {
             finishAll();
@@ -935,7 +943,11 @@ function startMediaRecorderRecognition(
             ensureAudioUnlocked();
             callbacks.onFinal(text);
           } else {
-            callbacks.onError('沒有偵測到英文語音，再點一次麥克風慢慢唸看看！');
+            callbacks.onError(
+              langMode === 'bilingual'
+                ? '沒有聽清楚內容，再點一次麥克風試試看！'
+                : '沒有偵測到英文語音，再點一次麥克風慢慢唸看看！'
+            );
           }
         } catch (err) {
           if (!aborted) {
@@ -949,7 +961,11 @@ function startMediaRecorderRecognition(
       };
 
       recorder.start(250);
-      callbacks.onInterim?.('🎙️ 正在聽你說英文⋯（說完停頓 1.5 秒自動送出，或再點一下停止）');
+      callbacks.onInterim?.(
+        langMode === 'bilingual'
+          ? '🎙️ 正在聽你說（可中英夾雜）⋯（停頓 1.5 秒自動送出，或再點停止）'
+          : '🎙️ 正在聽你說英文⋯（說完停頓 1.5 秒自動送出，或再點一下停止）'
+      );
 
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1012,16 +1028,23 @@ function startMediaRecorderRecognition(
 }
 
 export function startEnglishRecognition(
-  callbacks: ListenCallbacks
+  callbacks: ListenCallbacks,
+  langMode: SpeechLangMode = 'en'
 ): SpeechRecognitionLike | null {
   const RecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canRecordFallback = supportsMediaRecorderMic();
 
-  // Option A: Prefer FREE built-in device speech recognition first (iPhone Safari, Android Chrome, iPad, Desktop).
+  // For bilingual (中英夾雜) code-switching, Gemini MediaRecorder handles Mandarin + English in the same sentence far more accurately;
+  // if MediaRecorder isn't available, fall back to built-in SpeechRecognition with zh-TW.
+  if (langMode === 'bilingual' && canRecordFallback) {
+    return startMediaRecorderRecognition(callbacks, 'bilingual');
+  }
+
+  // Option A (English mode): Prefer FREE built-in device speech recognition first (iPhone Safari, Android Chrome, iPad, Desktop).
   // Only fall back to MediaRecorder transcription when the browser has no SpeechRecognition or fails immediately.
   if (!RecognitionCtor || forceRecorderFallback) {
     if (canRecordFallback) {
-      return startMediaRecorderRecognition(callbacks);
+      return startMediaRecorderRecognition(callbacks, langMode);
     }
     callbacks.onError(
       '這個瀏覽器目前不支援內建語音辨識（iPhone 請改用 Safari），你也可以直接打字輸入喔！'
@@ -1043,8 +1066,9 @@ export function startEnglishRecognition(
     }
   }
 
+  const speechLang = langMode === 'bilingual' ? 'zh-TW' : 'en-US';
   const recognition = new RecognitionCtor();
-  recognition.lang = 'en-US';
+  recognition.lang = speechLang;
   recognition.continuous = false;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
@@ -1059,7 +1083,7 @@ export function startEnglishRecognition(
   let startedAt = Date.now();
 
   const wrapper: SpeechRecognitionLike = {
-    lang: 'en-US',
+    lang: speechLang,
     continuous: false,
     interimResults: true,
     maxAlternatives: 1,
@@ -1124,7 +1148,7 @@ export function startEnglishRecognition(
     if (recoverableByRecorder && canRecordFallback && !switchedToRecorder) {
       switchedToRecorder = true;
       forceRecorderFallback = true;
-      startMediaRecorderRecognition(callbacks);
+      startMediaRecorderRecognition(callbacks, langMode);
       return;
     }
     if (code === 'not-allowed' || code === 'service-not-allowed') {
@@ -1145,14 +1169,18 @@ export function startEnglishRecognition(
     const elapsedMs = Date.now() - startedAt;
     if (!result && !hadError && elapsedMs < 450 && canRecordFallback) {
       forceRecorderFallback = true;
-      startMediaRecorderRecognition(callbacks);
+      startMediaRecorderRecognition(callbacks, langMode);
       return;
     }
     if (result && !hasReportedResult) {
       hasReportedResult = true;
       callbacks.onFinal(result);
     } else if (!result && !hadError) {
-      callbacks.onError('沒有偵測到英文語音，再點一次麥克風慢慢唸看看！');
+      callbacks.onError(
+        langMode === 'bilingual'
+          ? '沒有偵測到語音，再點一次麥克風試試看！'
+          : '沒有偵測到英文語音，再點一次麥克風慢慢唸看看！'
+      );
     }
     callbacks.onEnd?.();
   };
@@ -1166,7 +1194,7 @@ export function startEnglishRecognition(
     } catch {
       if (canRecordFallback) {
         forceRecorderFallback = true;
-        startMediaRecorderRecognition(callbacks);
+        startMediaRecorderRecognition(callbacks, langMode);
         return;
       }
       callbacks.onError('麥克風正在忙碌中，請稍候一秒再試。');
